@@ -1,6 +1,6 @@
 # Benchmark slices
 
-The [benchmark instructions](bench-tuning-instructions.md) define the scope, profiles, and result format. Use the existing GfxMath and MagnumMath implementations for this baseline. Keep the case inventory, harness, builds, raw samples, and reports under `work/`.
+The [benchmark instructions](bench-tuning-instructions.md) define the scope, profiles, and result format. Use the existing GfxMath and MagnumMath implementations for this baseline. Record the five tables in [`work/benchmark-results.md`](benchmark-results.md). Keep the case inventory, harness, builds, and raw samples under `work/`.
 
 | Slice | Work | Complete when |
 | --- | --- | --- |

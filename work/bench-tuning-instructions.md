@@ -25,7 +25,7 @@ Where a dex SIMD type processes multiple independent points, compare equivalent 
 
 ### Results
 
-Produce five tables under `work/`, one for each group. Use a separate row for each instruction set and measured variant, such as a different precision, layout, or workload. Use exactly these columns.
+Record the results in [`work/benchmark-results.md`](benchmark-results.md) with one table for each of the five groups. Use a separate row for each instruction set and measured variant, such as a different precision, layout, or workload. Use exactly these columns.
 
 | Instr set | Function | GfxMath vs Magnum | Perf lead | Winner |
 | --- | --- | --- | --- | --- |
