@@ -1,0 +1,29 @@
+### Slice 4 full comparison
+
+All 206 matched `vec3` inventory entries map to 223 callable variants and 2,583 typed cases. The six scalar types have separate rows. SIMD rows use float blocks of 4, 8, and 16 lanes and double blocks of 2, 4, and 8 lanes, including widths emulated by VCL under the selected profile. The table uses `vec3f16` for `vec3fN<16>` and `vec3d2` for `vec3dN<2>`. Each block is compared with the same number of scalar MagnumMath points. The expansion lists the exact calls, reference expressions, original source lines, and operand layouts. Named XYZ, RGB, UVW, and other swizzle aliases with identical coordinate order and return type share one timing per typed case. Coordinate index templates cover all one-, two-, and three-index combinations, including repeated indices. [API inventory](../benchmark-inventory.md) / [Case expansion](expansion.csv)
+
+Each profile has 2,583 cached cases, 402 dependent scalar cases, and 66 large scalar cases. Cached and dependent workloads use 1,024 points. Large workloads use 1,048,576 points for selected arithmetic, dot and cross product, layout conversion, and transfers. Dependent cases feed 1/64 of the prior result into the next input's X coordinate, or 1/8 for dot. SIMD arrays are prepared outside timing. Kernel input and output records retain their native layout and strides. GfxMath load and store calls write directly to the destination record. Insert and extract are timed per lane update or lane read. Normalization uses bounded, finite, nonzero vectors. The check allows the documented epsilon term in GfxMath's `normalize` and `normalized`. The `sign` cases use nonzero inputs.
+
+Both profiles use clang-cl 20.1.8 on logical CPU 4 of a Ryzen 9 7950X, with FMA disabled. All 6,102 case/profile combinations passed the independent reference check. The audit inspected 5,970 timed kernels per profile. Each primary run used 48 paired samples per case across three processes, with a calibration target of 0.35 ms per timed side. The 409 initially inconclusive rows received 32 more pairs across two fresh processes. The final dataset contains 305,984 timing pairs. Winner uses the 95% paired median interval and the 3% band, with persistent disagreement across process rounds marked inconclusive. The displayed lead is the larger median divided by the smaller. [Environment and flags](environment.json) / [Assembly audit](assembly-summary.csv) / [SSE2 checks](sse2-check.csv.gz) / [AVX2 checks](avx2-check.csv.gz)
+
+The summary includes exact case IDs, timing spread, per-process ratios, input and output strides in bytes, total working-set bytes per library, and raw sample filenames. [Detailed measurements](summary.csv) / [SSE2 first timing round](sse2-round-1.csv.gz) / [AVX2 first timing round](avx2-round-1.csv.gz) / [Retest case IDs](retry-cases.json)
+
+SSE2 recorded 893 GfxMath wins, 833 MagnumMath wins, 1,119 ties, and 206 inconclusive results. AVX2 recorded 1,103 GfxMath wins, 927 MagnumMath wins, 858 ties, and 163 inconclusive results. MagnumMath won more scalar rows under both profiles, and GfxMath won more SIMD rows. [Detailed measurements](summary.csv)
+
+- **Layout changes the addition result.** AVX2 cached legacy `vec3f` addition favors GfxMath by 1.25x. Its loop combines packed XY addition with scalar Z addition, while MagnumMath's packed XYZ layout leads the compiler to emit more lane rearrangements. On the large array, MagnumMath leads legacy and padded float addition by 1.37x. Both GfxMath layouts have a 48 MiB working set for two inputs and one output, compared with 36 MiB for MagnumMath. Packed GfxMath also uses 36 MiB and its AVX2 large-array median is within 3.4% of MagnumMath, with an inconclusive interval. [Summary and working sets](summary.csv) / [AVX2 kernels](avx2-example-kernels.asm)
+- **GfxMath's independent-lane layout helps AVX2 arithmetic.** Cached `vec3f8` vector division leads by 3.55x. GfxMath uses three packed division instructions for each eight-point block. The MagnumMath loop rearranges interleaved XYZ before and after packed arithmetic. Cached `mod` leads by 66.47x in the same type because the bounded-input GfxMath formula uses packed divide, truncation, multiply, and subtract, while MagnumMath calls scalar `fmodf` for each coordinate. [AVX2 kernels](avx2-example-kernels.asm)
+- **SSE2 double sine and float swizzle favor MagnumMath.** Cached `vec3d2` sine favors MagnumMath by 8.56x. The GfxMath/VCL path has vector range reduction, rounding helper calls, and polynomial evaluation, while MagnumMath calls scalar `sin` for each coordinate. Cached `vec3f8::get<0,1,2>()` favors MagnumMath by 5.82x. A direct-call control also emits stack stores and reloads for the GfxMath return value. The same cases tie on AVX2. [SSE2 direct-call control](sse2-call-control.asm) / [SSE2 kernels](sse2-example-kernels.asm)
+- **Direct loads tie in the representative SIMD case.** Cached `vec3f8` load ties on both profiles. The initial benchmark implementation loaded into a temporary and then assigned the temporary to the destination. The direct-call assembly control exposed those extra copies. The published load and store rows use the output arguments directly and come from a full rerun. [SSE2 direct-call control](sse2-call-control.asm) / [Detailed measurements](summary.csv)
+
+Reproduce from the repository root with these commands.
+
+```powershell
+python -B work/benchmark/vec3-cases.py
+powershell -NoProfile -ExecutionPolicy Bypass -File work/benchmark/build-vec3.ps1 sse2
+powershell -NoProfile -ExecutionPolicy Bypass -File work/benchmark/build-vec3.ps1 avx2
+python -B work/benchmark/run-vec2.py --group vec3
+python -B work/benchmark/report-vec2.py --group vec3
+python -B work/benchmark/run-vec2.py --group vec3 --retry
+python -B work/benchmark/report-vec2.py --group vec3 --publish
+powershell -NoProfile -ExecutionPolicy Bypass -File work/benchmark/build-vec3-control.ps1 sse2
+```

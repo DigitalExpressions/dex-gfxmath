@@ -1,0 +1,35 @@
+group,case,function,dex_type,precision,layout,workload,records,status,sample,dex_first,dex_passes,magnum_passes,dex_ns,magnum_ns,dex_input_stride,magnum_input_stride,dex_output_stride,magnum_output_stride,dex_total_bytes,magnum_total_bytes,dex_max_abs,magnum_max_abs,pair_max_abs,tolerance
+vec2,dot_vec2f_cached,dot,vec2f,float,scalar,cached,1024,checked,-1,-1,0,0,0,0,16,16,4,4,20480,20480,0,0,0,4e-06
+vec2,dot_vec2f_dependent,dot,vec2f,float,scalar,dependent,1024,checked,-1,-1,0,0,0,0,16,16,4,4,16388,16388,9.08504438346e-09,9.08504438346e-09,0,0.0001
+vec2,dot_vec2d_cached,dot,vec2d,double,scalar,cached,1024,checked,-1,-1,0,0,0,0,32,32,8,8,40960,40960,0,0,0,4e-14
+vec2,dot_vec2d_dependent,dot,vec2d,double,scalar,dependent,1024,checked,-1,-1,0,0,0,0,32,32,8,8,32776,32776,0,0,0,2e-12
+vec3,dot_vec3f_cached,dot,vec3f,float,legacy,cached,1024,checked,-1,-1,0,0,0,0,32,24,4,4,36864,28672,0,0,0,4e-06
+vec3,dot_vec3f_dependent,dot,vec3f,float,legacy,dependent,1024,checked,-1,-1,0,0,0,0,32,24,4,4,32772,24580,4.65703453578e-09,4.65703453578e-09,0,0.0001
+vec3,dot_vec3f_large,dot,vec3f,float,legacy,large,1048576,checked,-1,-1,0,0,0,0,32,24,4,4,37748736,29360128,0,0,0,4e-06
+vec3,dot_vec3d_cached,dot,vec3d,double,legacy,cached,1024,checked,-1,-1,0,0,0,0,64,48,8,8,73728,57344,0,0,0,4e-14
+vec3,dot_vec3d_dependent,dot,vec3d,double,legacy,dependent,1024,checked,-1,-1,0,0,0,0,64,48,8,8,65544,49160,0,0,0,2e-12
+vec3,dot_vec3d_large,dot,vec3d,double,legacy,large,1048576,checked,-1,-1,0,0,0,0,64,48,8,8,75497472,58720256,0,0,0,4e-14
+vec3,dot_vec3fpc_cached,dot,vec3fpc,float,packed,cached,1024,checked,-1,-1,0,0,0,0,24,24,4,4,28672,28672,0,0,0,4e-06
+vec3,dot_vec3fpc_dependent,dot,vec3fpc,float,packed,dependent,1024,checked,-1,-1,0,0,0,0,24,24,4,4,24580,24580,4.65703453578e-09,4.65703453578e-09,0,0.0001
+vec3,dot_vec3fpc_large,dot,vec3fpc,float,packed,large,1048576,checked,-1,-1,0,0,0,0,24,24,4,4,29360128,29360128,0,0,0,4e-06
+vec3,dot_vec3dpc_cached,dot,vec3dpc,double,packed,cached,1024,checked,-1,-1,0,0,0,0,48,48,8,8,57344,57344,0,0,0,4e-14
+vec3,dot_vec3dpc_dependent,dot,vec3dpc,double,packed,dependent,1024,checked,-1,-1,0,0,0,0,48,48,8,8,49160,49160,0,0,0,2e-12
+vec3,dot_vec3dpc_large,dot,vec3dpc,double,packed,large,1048576,checked,-1,-1,0,0,0,0,48,48,8,8,58720256,58720256,0,0,0,4e-14
+vec3,dot_vec3fpd_cached,dot,vec3fpd,float,padded,cached,1024,checked,-1,-1,0,0,0,0,32,24,4,4,36864,28672,0,0,0,4e-06
+vec3,dot_vec3fpd_dependent,dot,vec3fpd,float,padded,dependent,1024,checked,-1,-1,0,0,0,0,32,24,4,4,32772,24580,4.65703453578e-09,4.65703453578e-09,0,0.0001
+vec3,dot_vec3fpd_large,dot,vec3fpd,float,padded,large,1048576,checked,-1,-1,0,0,0,0,32,24,4,4,37748736,29360128,0,0,0,4e-06
+vec3,dot_vec3dpd_cached,dot,vec3dpd,double,padded,cached,1024,checked,-1,-1,0,0,0,0,64,48,8,8,73728,57344,0,0,0,4e-14
+vec3,dot_vec3dpd_dependent,dot,vec3dpd,double,padded,dependent,1024,checked,-1,-1,0,0,0,0,64,48,8,8,65544,49160,0,0,0,2e-12
+vec3,dot_vec3dpd_large,dot,vec3dpd,double,padded,large,1048576,checked,-1,-1,0,0,0,0,64,48,8,8,75497472,58720256,0,0,0,4e-14
+vec4,dot_vec4f_cached,dot,vec4f,float,scalar,cached,1024,checked,-1,-1,0,0,0,0,32,32,4,4,36864,36864,0,0,0,4e-06
+vec4,dot_vec4f_dependent,dot,vec4f,float,scalar,dependent,1024,checked,-1,-1,0,0,0,0,32,32,4,4,32772,32772,4.09543865487e-08,4.09543865487e-08,0,0.0001
+vec4,dot_vec4d_cached,dot,vec4d,double,scalar,cached,1024,checked,-1,-1,0,0,0,0,64,64,8,8,73728,73728,0,0,0,4e-14
+vec4,dot_vec4d_dependent,dot,vec4d,double,scalar,dependent,1024,checked,-1,-1,0,0,0,0,64,64,8,8,65544,65544,0,0,0,2e-12
+matrix,point_matrix4f_cached,transformPoint,Matrix4f,float,legacy XYZ,cached,1024,checked,-1,-1,0,0,0,0,80,76,16,12,98304,90112,0,0,0,4e-06
+matrix,point_matrix4f_dependent,transformPoint,Matrix4f,float,legacy XYZ,dependent,1024,checked,-1,-1,0,0,0,0,64,64,16,12,65552,65548,4.95252465427e-09,4.95252465427e-09,0,0.0001
+matrix,point_matrix4d_cached,transformPoint,Matrix4d,double,legacy XYZ,cached,1024,checked,-1,-1,0,0,0,0,160,152,32,24,196608,180224,0,0,0,4e-14
+matrix,point_matrix4d_dependent,transformPoint,Matrix4d,double,legacy XYZ,dependent,1024,checked,-1,-1,0,0,0,0,128,128,32,24,131104,131096,0,0,0,2e-12
+quaternion,rotate_quatf_cached,rotate,Quatf,float,XYZ output,cached,1024,checked,-1,-1,0,0,0,0,32,28,16,12,49152,40960,2.17294809479e-07,2.01809463918e-07,2.38418579102e-07,4e-06
+quaternion,rotate_quatf_dependent,rotate,Quatf,float,XYZ output,dependent,1024,checked,-1,-1,0,0,0,0,16,16,16,12,16400,16396,1.97104449773e-06,2.62516307564e-06,3.03238630295e-06,0.0001
+quaternion,rotate_quatd_cached,rotate,Quatd,double,XYZ output,cached,1024,checked,-1,-1,0,0,0,0,64,56,32,24,98304,81920,8.881784197e-16,8.881784197e-16,8.881784197e-16,4e-14
+quaternion,rotate_quatd_dependent,rotate,Quatd,double,XYZ output,dependent,1024,checked,-1,-1,0,0,0,0,32,32,32,24,32800,32792,1.09912079438e-14,1.08801856413e-14,1.7763568394e-15,2e-12

@@ -1,0 +1,2 @@
+VCL INSTRSET=8 FMA=off seed=0x6d2b79f5 MXCSR=0x1f80
+Cases=354 failures=0

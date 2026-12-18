@@ -1,0 +1,7 @@
+# Preserve measured baseline input and artifact bytes, including recorded source hashes.
+benchmark/** -text
+inventory-build/** -text
+Magnum/** -text
+*-data/** -text
+baseline-review/** -text
+benchmark-inventory.csv -text

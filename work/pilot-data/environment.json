@@ -1,0 +1,58 @@
+{
+  "started_utc": "2026-12-17T21:21:37.289039+00:00",
+  "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+  "logical_cpu": 4,
+  "logical_cpu_count": 32,
+  "os": "Windows-10-10.0.26300-SP0",
+  "compiler": "clang version 20.1.8\nTarget: x86_64-pc-windows-msvc\nThread model: posix\nInstalledDir: C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\Llvm\\x64\\bin",
+  "gfxmath_revision": "f63a5f293ddd7213900651f8a92ca31faa4e9122",
+  "vcl2_xa64_revision": "64efd8d0a8efc5f2b79ffdc4ffc5a3e4251b2b19",
+  "source_sha256": {
+    "Source/GfxMath.h": "cee23b105c6d20aa3cf85c419b3fcf1118f12137a35fca55ead2d98528241efb",
+    "work/Magnum/MagnumMath.hpp": "0e46012b43c0c313407f9c321effc99d9156c295378b5cb2a3862dc341d857fb",
+    "work/Magnum/CorradePair.h": "7ed73acd5d310125a6908fe0cfc4b09b46a871bc281025566254c9d616feb6de",
+    "work/benchmark/pilot.cpp": "819dc13c0684b66fe509b452eb4c6b07e492e1ca3ff6c446e8df57c116fc334c",
+    "work/benchmark/pilot-kernels.h": "a00ff320f5c93bdbd99c9317f8a7f4fd066a5eff3d7c599716fe8a418fd54b35",
+    "work/benchmark/build-pilot.ps1": "eebff2a5e376acdfd1f8db998a94bdc8e5e5aa18b7870d18b36910ca633e72d8"
+  },
+  "flags": {
+    "sse2": [
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/DNDEBUG",
+      "/EHsc",
+      "/MD",
+      "/clang:-ffp-contract=off",
+      "/clang:-march=x86-64",
+      "/clang:-mno-fma",
+      "/ID:\\Projects\\Graphics\\Modo\\DEX\\dex-gfxmath\\Source",
+      "/ID:\\Projects\\Graphics\\Modo\\DEX\\dex-gfxmath\\work\\Magnum",
+      "/imsvcD:\\Projects\\Graphics\\Modo\\DEX\\vcl2-xa64",
+      "/DBENCH_ISA=2",
+      "/clang:-mno-sse3",
+      "/clang:-mno-avx"
+    ],
+    "avx2": [
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/DNDEBUG",
+      "/EHsc",
+      "/MD",
+      "/clang:-ffp-contract=off",
+      "/clang:-march=x86-64",
+      "/clang:-mno-fma",
+      "/ID:\\Projects\\Graphics\\Modo\\DEX\\dex-gfxmath\\Source",
+      "/ID:\\Projects\\Graphics\\Modo\\DEX\\dex-gfxmath\\work\\Magnum",
+      "/imsvcD:\\Projects\\Graphics\\Modo\\DEX\\vcl2-xa64",
+      "/DBENCH_ISA=8",
+      "/clang:-mavx2"
+    ]
+  },
+  "seed": "0x6d2b79f5",
+  "process_rounds": 6,
+  "sample_pairs_per_round": 16,
+  "target_sample_ns": 3000000,
+  "extension_started_utc": "2026-12-17T21:23:17.967982+00:00"
+}

@@ -1,0 +1,241 @@
+{
+  "inventory": 1264,
+  "matched": 1153,
+  "rows": 27844,
+  "timing_pairs": 1494720,
+  "review_rows": 2442,
+  "material_leads": 16095,
+  "remaining_magnum_leads": 6356,
+  "representatives": 1534,
+  "kernel_audit_differences": [],
+  "groups": {
+    "vec2": {
+      "SSE2": {
+        "rows": 922,
+        "baseline": {
+          "GfxMath": 402,
+          "Tie": 327,
+          "MagnumMath": 150,
+          "Inconclusive": 43
+        },
+        "reviewed": {
+          "GfxMath": 402,
+          "Tie": 327,
+          "MagnumMath": 150,
+          "Inconclusive": 43
+        },
+        "review_only": {
+          "Inconclusive": 32,
+          "Tie": 9,
+          "MagnumMath": 2
+        },
+        "samples": 47136
+      },
+      "AVX2": {
+        "rows": 922,
+        "baseline": {
+          "GfxMath": 502,
+          "Tie": 240,
+          "MagnumMath": 114,
+          "Inconclusive": 66
+        },
+        "reviewed": {
+          "GfxMath": 502,
+          "Tie": 240,
+          "MagnumMath": 114,
+          "Inconclusive": 66
+        },
+        "review_only": {
+          "Inconclusive": 46,
+          "GfxMath": 4,
+          "Tie": 13,
+          "MagnumMath": 3
+        },
+        "samples": 48576
+      }
+    },
+    "vec3": {
+      "SSE2": {
+        "rows": 3051,
+        "baseline": {
+          "GfxMath": 893,
+          "Tie": 1119,
+          "MagnumMath": 833,
+          "Inconclusive": 206
+        },
+        "reviewed": {
+          "GfxMath": 893,
+          "Tie": 1120,
+          "MagnumMath": 834,
+          "Inconclusive": 204
+        },
+        "review_only": {
+          "Inconclusive": 96,
+          "Tie": 55,
+          "GfxMath": 33,
+          "MagnumMath": 22
+        },
+        "samples": 160080
+      },
+      "AVX2": {
+        "rows": 3051,
+        "baseline": {
+          "MagnumMath": 927,
+          "Tie": 858,
+          "GfxMath": 1103,
+          "Inconclusive": 163
+        },
+        "reviewed": {
+          "MagnumMath": 929,
+          "Tie": 862,
+          "GfxMath": 1104,
+          "Inconclusive": 156
+        },
+        "review_only": {
+          "Inconclusive": 84,
+          "MagnumMath": 19,
+          "Tie": 43,
+          "GfxMath": 17
+        },
+        "samples": 157712
+      }
+    },
+    "vec4": {
+      "SSE2": {
+        "rows": 9325,
+        "baseline": {
+          "Tie": 2519,
+          "GfxMath": 3378,
+          "Inconclusive": 723,
+          "MagnumMath": 2705
+        },
+        "reviewed": {
+          "Tie": 2521,
+          "GfxMath": 3378,
+          "Inconclusive": 721,
+          "MagnumMath": 2705
+        },
+        "review_only": {
+          "Tie": 240,
+          "GfxMath": 89,
+          "Inconclusive": 371,
+          "MagnumMath": 23
+        },
+        "samples": 493936
+      },
+      "AVX2": {
+        "rows": 9325,
+        "baseline": {
+          "Tie": 1983,
+          "GfxMath": 4945,
+          "MagnumMath": 1240,
+          "Inconclusive": 1157
+        },
+        "reviewed": {
+          "Tie": 1983,
+          "GfxMath": 4945,
+          "MagnumMath": 1240,
+          "Inconclusive": 1157
+        },
+        "review_only": {
+          "Tie": 251,
+          "Inconclusive": 589,
+          "MagnumMath": 124,
+          "GfxMath": 193
+        },
+        "samples": 521872
+      }
+    },
+    "matrix": {
+      "SSE2": {
+        "rows": 354,
+        "baseline": {
+          "GfxMath": 251,
+          "MagnumMath": 59,
+          "Inconclusive": 26,
+          "Tie": 18
+        },
+        "reviewed": {
+          "GfxMath": 251,
+          "MagnumMath": 59,
+          "Inconclusive": 26,
+          "Tie": 18
+        },
+        "review_only": {
+          "Inconclusive": 20,
+          "MagnumMath": 2,
+          "GfxMath": 3,
+          "Tie": 1
+        },
+        "samples": 18688
+      },
+      "AVX2": {
+        "rows": 354,
+        "baseline": {
+          "GfxMath": 269,
+          "MagnumMath": 43,
+          "Tie": 14,
+          "Inconclusive": 28
+        },
+        "reviewed": {
+          "GfxMath": 269,
+          "MagnumMath": 43,
+          "Tie": 14,
+          "Inconclusive": 28
+        },
+        "review_only": {
+          "Inconclusive": 21,
+          "GfxMath": 5,
+          "MagnumMath": 1,
+          "Tie": 1
+        },
+        "samples": 18848
+      }
+    },
+    "quat": {
+      "SSE2": {
+        "rows": 270,
+        "baseline": {
+          "Tie": 37,
+          "Inconclusive": 13,
+          "MagnumMath": 144,
+          "GfxMath": 76
+        },
+        "reviewed": {
+          "Tie": 37,
+          "Inconclusive": 13,
+          "MagnumMath": 144,
+          "GfxMath": 76
+        },
+        "review_only": {
+          "GfxMath": 2,
+          "MagnumMath": 1,
+          "Inconclusive": 10
+        },
+        "samples": 13824
+      },
+      "AVX2": {
+        "rows": 270,
+        "baseline": {
+          "Tie": 18,
+          "Inconclusive": 17,
+          "GfxMath": 97,
+          "MagnumMath": 138
+        },
+        "reviewed": {
+          "Tie": 18,
+          "Inconclusive": 17,
+          "GfxMath": 97,
+          "MagnumMath": 138
+        },
+        "review_only": {
+          "Inconclusive": 12,
+          "MagnumMath": 3,
+          "Tie": 1,
+          "GfxMath": 1
+        },
+        "samples": 14048
+      }
+    }
+  }
+}

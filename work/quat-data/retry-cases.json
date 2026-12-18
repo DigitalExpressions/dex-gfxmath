@@ -1,0 +1,37 @@
+{
+  "sse2": [
+    "assign_Quatd4_large",
+    "assign_Quatd_large",
+    "assign_Quatf8_large",
+    "assign_Quatf_large",
+    "ctor_copy_Quatd_large",
+    "ctor_xyzw_Quatd4_cached",
+    "hamilton_Quatd4_large",
+    "hamilton_Quatd_cached",
+    "identity_Quatf16_cached",
+    "inverse_Quatd2_cached",
+    "inverse_unit_Quatd4_cached",
+    "inverse_unit_Quatd8_cached",
+    "inverse_unit_Quatf_cached",
+    "rotateSSE2_Quatd4_large"
+  ],
+  "avx2": [
+    "assign_Quatd4_large",
+    "assign_Quatd_large",
+    "assign_Quatf8_large",
+    "assign_Quatf_cached",
+    "assign_Quatf_large",
+    "ctor_copy_Quatd4_large",
+    "ctor_copy_Quatd_large",
+    "ctor_copy_Quatf16_cached",
+    "ctor_copy_Quatf8_cached",
+    "ctor_copy_Quatf8_large",
+    "ctor_vec4_Quatd_cached",
+    "ctor_vec4_Quatf8_cached",
+    "hamilton_Quatf_large",
+    "identity_Quatd2_cached",
+    "identity_Quatf4_cached",
+    "inverse_Quatd_cached",
+    "inverse_Quatd_large"
+  ]
+}

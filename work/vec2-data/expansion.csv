@@ -1,0 +1,785 @@
+case,function,gfxmath_lines,dex_type,lanes,dependent,large,dex_expression,magnum_expression,oracle,domain
+min3_vec2f,"min(a,b,c)",626,vec2f,1,True,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2f4,"min(a,b,c)",626,vec2f4,4,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2f8,"min(a,b,c)",626,vec2f8,8,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2f16,"min(a,b,c)",626,vec2f16,16,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2d,"min(a,b,c)",626,vec2d,1,True,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2d2,"min(a,b,c)",626,vec2d2,2,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2d4,"min(a,b,c)",626,vec2d4,4,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min3_vec2d8,"min(a,b,c)",626,vec2d8,8,False,False,"dex::min(a,b,c)","mm::min(a,mm::min(b,c))","min(a,min(b,c))",Signed
+min4_vec2f,"min(a,b,c,d)",631,vec2f,1,True,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2f4,"min(a,b,c,d)",631,vec2f4,4,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2f8,"min(a,b,c,d)",631,vec2f8,8,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2f16,"min(a,b,c,d)",631,vec2f16,16,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2d,"min(a,b,c,d)",631,vec2d,1,True,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2d2,"min(a,b,c,d)",631,vec2d2,2,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2d4,"min(a,b,c,d)",631,vec2d4,4,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+min4_vec2d8,"min(a,b,c,d)",631,vec2d8,8,False,False,"dex::min(a,b,c,d)","mm::min(a,mm::min(b,mm::min(c,d)))","min(a,min(b,min(c,d)))",Signed
+max3_vec2f,"max(a,b,c)",648,vec2f,1,True,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2f4,"max(a,b,c)",648,vec2f4,4,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2f8,"max(a,b,c)",648,vec2f8,8,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2f16,"max(a,b,c)",648,vec2f16,16,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2d,"max(a,b,c)",648,vec2d,1,True,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2d2,"max(a,b,c)",648,vec2d2,2,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2d4,"max(a,b,c)",648,vec2d4,4,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max3_vec2d8,"max(a,b,c)",648,vec2d8,8,False,False,"dex::max(a,b,c)","mm::max(a,mm::max(b,c))","max(a,max(b,c))",Signed
+max4_vec2f,"max(a,b,c,d)",653,vec2f,1,True,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2f4,"max(a,b,c,d)",653,vec2f4,4,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2f8,"max(a,b,c,d)",653,vec2f8,8,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2f16,"max(a,b,c,d)",653,vec2f16,16,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2d,"max(a,b,c,d)",653,vec2d,1,True,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2d2,"max(a,b,c,d)",653,vec2d2,2,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2d4,"max(a,b,c,d)",653,vec2d4,4,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+max4_vec2d8,"max(a,b,c,d)",653,vec2d8,8,False,False,"dex::max(a,b,c,d)","mm::max(a,mm::max(b,mm::max(c,d)))","max(a,max(b,max(c,d)))",Signed
+clamp_vec2f,"clamp(a,lo,hi)",660,vec2f,1,True,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2f4,"clamp(a,lo,hi)",660,vec2f4,4,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2f8,"clamp(a,lo,hi)",660,vec2f8,8,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2f16,"clamp(a,lo,hi)",660,vec2f16,16,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2d,"clamp(a,lo,hi)",660,vec2d,1,True,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2d2,"clamp(a,lo,hi)",660,vec2d2,2,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2d4,"clamp(a,lo,hi)",660,vec2d4,4,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+clamp_vec2d8,"clamp(a,lo,hi)",660,vec2d8,8,False,False,"dex::clamp(a,b,c)","mm::clamp(a,b,c)","clamp(a,b,c)",Bounds
+saturate_vec2f,saturate,665,vec2f,1,True,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2f4,saturate,665,vec2f4,4,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2f8,saturate,665,vec2f8,8,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2f16,saturate,665,vec2f16,16,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2d,saturate,665,vec2d,1,True,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2d2,saturate,665,vec2d2,2,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2d4,saturate,665,vec2d4,4,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+saturate_vec2d8,saturate,665,vec2d8,8,False,False,dex::saturate(a),"mm::clamp(a,T(0),T(1))","clamp(a,R(0),R(1))",Signed
+mod_vec2f,mod,688,vec2f,1,True,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2f4,mod,688,vec2f4,4,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2f8,mod,688,vec2f8,8,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2f16,mod,688,vec2f16,16,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2d,mod,688,vec2d,1,True,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2d2,mod,688,vec2d2,2,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2d4,mod,688,vec2d4,4,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+mod_vec2d8,mod,688,vec2d8,8,False,False,"dex::mod(a,b)","mm::fmod(a,b)","binary(a,b,[](double x,double y){return std::fmod(x,y);})",Signed
+lerp_scalar_vec2f,lerp(scalar weight),735,vec2f,1,True,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2f4,lerp(scalar weight),735,vec2f4,4,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2f8,lerp(scalar weight),735,vec2f8,8,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2f16,lerp(scalar weight),735,vec2f16,16,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2d,lerp(scalar weight),735,vec2d,1,True,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2d2,lerp(scalar weight),735,vec2d2,2,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2d4,lerp(scalar weight),735,vec2d4,4,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_scalar_vec2d8,lerp(scalar weight),735,vec2d8,8,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+lerp_vector_vec2f,lerp(coordinate weights),735,vec2f,1,True,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2f4,lerp(coordinate weights),735,vec2f4,4,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2f8,lerp(coordinate weights),735,vec2f8,8,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2f16,lerp(coordinate weights),735,vec2f16,16,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2d,lerp(coordinate weights),735,vec2d,1,True,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2d2,lerp(coordinate weights),735,vec2d2,2,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2d4,lerp(coordinate weights),735,vec2d4,4,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+lerp_vector_vec2d8,lerp(coordinate weights),735,vec2d8,8,False,False,"dex::lerp(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_scalar_vec2f,mix(scalar weight),747,vec2f,1,True,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2f4,mix(scalar weight),747,vec2f4,4,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2f8,mix(scalar weight),747,vec2f8,8,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2f16,mix(scalar weight),747,vec2f16,16,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2d,mix(scalar weight),747,vec2d,1,True,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2d2,mix(scalar weight),747,vec2d2,2,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2d4,mix(scalar weight),747,vec2d4,4,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_scalar_vec2d8,mix(scalar weight),747,vec2d8,8,False,False,"dex::mix(a,b,D(c))","mm::lerp(a,b,c)",a+(b-a)*R(c),Weight
+mix_vector_vec2f,mix(coordinate weights),747,vec2f,1,True,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2f4,mix(coordinate weights),747,vec2f4,4,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2f8,mix(coordinate weights),747,vec2f8,8,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2f16,mix(coordinate weights),747,vec2f16,16,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2d,mix(coordinate weights),747,vec2d,1,True,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2d2,mix(coordinate weights),747,vec2d2,2,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2d4,mix(coordinate weights),747,vec2d4,4,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+mix_vector_vec2d8,mix(coordinate weights),747,vec2d8,8,False,False,"dex::mix(a,b,c)","mm::lerp(a,b,c)",a+(b-a)*c,Weight
+ctor_zero_vec2f,default construction,1240,vec2f,1,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2f4,default construction,1240,vec2f4,4,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2f8,default construction,1240,vec2f8,8,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2f16,default construction,1240,vec2f16,16,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2d,default construction,1240,vec2d,1,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2d2,default construction,1240,vec2d2,2,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2d4,default construction,1240,vec2d4,4,False,False,D{},M{},R(0),Signed
+ctor_zero_vec2d8,default construction,1240,vec2d8,8,False,False,D{},M{},R(0),Signed
+ctor_splat_vec2f,component splat,1242,vec2f,1,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2f4,component splat,1242,vec2f4,4,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2f8,component splat,1242,vec2f8,8,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2f16,component splat,1242,vec2f16,16,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2d,component splat,1242,vec2d,1,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2d2,component splat,1242,vec2d2,2,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2d4,component splat,1242,vec2d4,4,False,False,D(a),M(a),R(a),Signed
+ctor_splat_vec2d8,component splat,1242,vec2d8,8,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2f4,scalar broadcast,1244,vec2f4,4,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2f8,scalar broadcast,1244,vec2f8,8,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2f16,scalar broadcast,1244,vec2f16,16,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2d2,scalar broadcast,1244,vec2d2,2,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2d4,scalar broadcast,1244,vec2d4,4,False,False,D(a),M(a),R(a),Signed
+ctor_scalar_broadcast_vec2d8,scalar broadcast,1244,vec2d8,8,False,False,D(a),M(a),R(a),Signed
+ctor_xy_vec2f,coordinate construction,1246,vec2f,1,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2f4,coordinate construction,1246,vec2f4,4,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2f8,coordinate construction,1246,vec2f8,8,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2f16,coordinate construction,1246,vec2f16,16,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2d,coordinate construction,1246,vec2d,1,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2d2,coordinate construction,1246,vec2d2,2,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2d4,coordinate construction,1246,vec2d4,4,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_xy_vec2d8,coordinate construction,1246,vec2d8,8,False,False,"D{a,b}","M{a,b}","R{a,b}",Signed
+ctor_copy_vec2f4,copy construction,1249,vec2f4,4,False,False,D(a),M(a),a,Signed
+ctor_copy_vec2f8,copy construction,1249,vec2f8,8,False,False,D(a),M(a),a,Signed
+ctor_copy_vec2f16,copy construction,1249,vec2f16,16,False,False,D(a),M(a),a,Signed
+ctor_copy_vec2d2,copy construction,1249,vec2d2,2,False,False,D(a),M(a),a,Signed
+ctor_copy_vec2d4,copy construction,1249,vec2d4,4,False,False,D(a),M(a),a,Signed
+ctor_copy_vec2d8,copy construction,1249,vec2d8,8,False,False,D(a),M(a),a,Signed
+ctor_copy_scalar_vec2f,copy construction,1250,vec2f,1,False,True,D(a),M(a),a,Signed
+ctor_copy_scalar_vec2d,copy construction,1250,vec2d,1,False,True,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2f4,scalar point broadcast,1253,vec2f4,4,False,False,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2f8,scalar point broadcast,1253,vec2f8,8,False,False,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2f16,scalar point broadcast,1253,vec2f16,16,False,False,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2d2,scalar point broadcast,1253,vec2d2,2,False,False,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2d4,scalar point broadcast,1253,vec2d4,4,False,False,D(a),M(a),a,Signed
+ctor_point_broadcast_vec2d8,scalar point broadcast,1253,vec2d8,8,False,False,D(a),M(a),a,Signed
+assign_vec2f,operator=,1254,vec2f,1,False,True,a = b; return a,a = b; return a,b,Signed
+assign_vec2f4,operator=,1254,vec2f4,4,False,False,a = b; return a,a = b; return a,b,Signed
+assign_vec2f8,operator=,1254,vec2f8,8,False,False,a = b; return a,a = b; return a,b,Signed
+assign_vec2f16,operator=,1254,vec2f16,16,False,False,a = b; return a,a = b; return a,b,Signed
+assign_vec2d,operator=,1254,vec2d,1,False,True,a = b; return a,a = b; return a,b,Signed
+assign_vec2d2,operator=,1254,vec2d2,2,False,False,a = b; return a,a = b; return a,b,Signed
+assign_vec2d4,operator=,1254,vec2d4,4,False,False,a = b; return a,a = b; return a,b,Signed
+assign_vec2d8,operator=,1254,vec2d8,8,False,False,a = b; return a,a = b; return a,b,Signed
+ctor_value_vec2f,Value construction,1256,vec2f,1,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2f4,Value construction,1256,vec2f4,4,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2f8,Value construction,1256,vec2f8,8,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2f16,Value construction,1256,vec2f16,16,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2d,Value construction,1256,vec2d,1,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2d2,Value construction,1256,vec2d2,2,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2d4,Value construction,1256,vec2d4,4,False,False,D(a),M(a.values),a,Signed
+ctor_value_vec2d8,Value construction,1256,vec2d8,8,False,False,D(a),M(a.values),a,Signed
+ctor_precision_vec2f,precision-converting constructor,1261,vec2f,1,False,True,D(a),M(a),"R{T(a.x), T(a.y)}",Signed
+ctor_precision_vec2d,precision-converting constructor,1261,vec2d,1,False,True,D(a),M(a),"R{T(a.x), T(a.y)}",Signed
+convert_precision_vec2f,explicit precision conversion operator,1266,vec2f,1,False,False,a.operator D(),M(a),"R{T(a.x), T(a.y)}",Signed
+convert_precision_vec2d,explicit precision conversion operator,1266,vec2d,1,False,False,a.operator D(),M(a),"R{T(a.x), T(a.y)}",Signed
+insert_vec2f,insert lane,1270,vec2f,1,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2f4,insert lane,1270,vec2f4,4,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2f8,insert lane,1270,vec2f8,8,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2f16,insert lane,1270,vec2f16,16,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2d,insert lane,1270,vec2d,1,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2d2,insert lane,1270,vec2d2,2,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2d4,insert lane,1270,vec2d4,4,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+insert_vec2d8,insert lane,1270,vec2d8,8,False,False,"a.insert(b,c); return a",a[b]=c; return a,c,Signed
+extract_vec2f,extract lane,1283,vec2f,1,False,False,a.extract(b),a[b],a,Signed
+extract_vec2f4,extract lane,1283,vec2f4,4,False,False,a.extract(b),a[b],a,Signed
+extract_vec2f8,extract lane,1283,vec2f8,8,False,False,a.extract(b),a[b],a,Signed
+extract_vec2f16,extract lane,1283,vec2f16,16,False,False,a.extract(b),a[b],a,Signed
+extract_vec2d,extract lane,1283,vec2d,1,False,False,a.extract(b),a[b],a,Signed
+extract_vec2d2,extract lane,1283,vec2d2,2,False,False,a.extract(b),a[b],a,Signed
+extract_vec2d4,extract lane,1283,vec2d4,4,False,False,a.extract(b),a[b],a,Signed
+extract_vec2d8,extract lane,1283,vec2d8,8,False,False,a.extract(b),a[b],a,Signed
+index_vec2f,operator[] lane,1293,vec2f,1,False,False,a[b],a[b],a,Signed
+index_vec2f4,operator[] lane,1293,vec2f4,4,False,False,a[b],a[b],a,Signed
+index_vec2f8,operator[] lane,1293,vec2f8,8,False,False,a[b],a[b],a,Signed
+index_vec2f16,operator[] lane,1293,vec2f16,16,False,False,a[b],a[b],a,Signed
+index_vec2d,operator[] lane,1293,vec2d,1,False,False,a[b],a[b],a,Signed
+index_vec2d2,operator[] lane,1293,vec2d2,2,False,False,a[b],a[b],a,Signed
+index_vec2d4,operator[] lane,1293,vec2d4,4,False,False,a[b],a[b],a,Signed
+index_vec2d8,operator[] lane,1293,vec2d8,8,False,False,a[b],a[b],a,Signed
+add_assign_vec2f,operator+=(vector),1338,vec2f,1,True,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2f4,operator+=(vector),1338,vec2f4,4,False,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2f8,operator+=(vector),1338,vec2f8,8,False,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2f16,operator+=(vector),1338,vec2f16,16,False,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2d,operator+=(vector),1338,vec2d,1,True,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2d2,operator+=(vector),1338,vec2d2,2,False,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2d4,operator+=(vector),1338,vec2d4,4,False,False,return a += b,a += b; return a,a + b,Signed
+add_assign_vec2d8,operator+=(vector),1338,vec2d8,8,False,False,return a += b,a += b; return a,a + b,Signed
+add_vec2f,operator+(vector),1370,vec2f,1,True,True,a + b,a + b,a + b,Signed
+add_vec2f4,operator+(vector),1370,vec2f4,4,False,False,a + b,a + b,a + b,Signed
+add_vec2f8,operator+(vector),1370,vec2f8,8,False,False,a + b,a + b,a + b,Signed
+add_vec2f16,operator+(vector),1370,vec2f16,16,False,False,a + b,a + b,a + b,Signed
+add_vec2d,operator+(vector),1370,vec2d,1,True,True,a + b,a + b,a + b,Signed
+add_vec2d2,operator+(vector),1370,vec2d2,2,False,False,a + b,a + b,a + b,Signed
+add_vec2d4,operator+(vector),1370,vec2d4,4,False,False,a + b,a + b,a + b,Signed
+add_vec2d8,operator+(vector),1370,vec2d8,8,False,False,a + b,a + b,a + b,Signed
+add_assign_scalar_vec2f,operator+=(scalar),1338,vec2f,1,True,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2f4,operator+=(scalar),1338,vec2f4,4,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2f8,operator+=(scalar),1338,vec2f8,8,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2f16,operator+=(scalar),1338,vec2f16,16,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2d,operator+=(scalar),1338,vec2d,1,True,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2d2,operator+=(scalar),1338,vec2d2,2,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2d4,operator+=(scalar),1338,vec2d4,4,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_assign_scalar_vec2d8,operator+=(scalar),1338,vec2d8,8,False,False,return a += D(b),a += M(b); return a,a + R(b),Signed
+add_right_scalar_vec2f,operator+(right scalar),1370,vec2f,1,True,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2f4,operator+(right scalar),1370,vec2f4,4,False,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2f8,operator+(right scalar),1370,vec2f8,8,False,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2f16,operator+(right scalar),1370,vec2f16,16,False,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2d,operator+(right scalar),1370,vec2d,1,True,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2d2,operator+(right scalar),1370,vec2d2,2,False,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2d4,operator+(right scalar),1370,vec2d4,4,False,False,a + D(b),a + M(b),a + R(b),Signed
+add_right_scalar_vec2d8,operator+(right scalar),1370,vec2d8,8,False,False,a + D(b),a + M(b),a + R(b),Signed
+sub_assign_vec2f,operator-=(vector),1346,vec2f,1,True,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2f4,operator-=(vector),1346,vec2f4,4,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2f8,operator-=(vector),1346,vec2f8,8,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2f16,operator-=(vector),1346,vec2f16,16,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2d,operator-=(vector),1346,vec2d,1,True,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2d2,operator-=(vector),1346,vec2d2,2,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2d4,operator-=(vector),1346,vec2d4,4,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_assign_vec2d8,operator-=(vector),1346,vec2d8,8,False,False,return a -= b,a -= b; return a,a - b,Signed
+sub_vec2f,operator-(vector),1372,vec2f,1,True,True,a - b,a - b,a - b,Signed
+sub_vec2f4,operator-(vector),1372,vec2f4,4,False,False,a - b,a - b,a - b,Signed
+sub_vec2f8,operator-(vector),1372,vec2f8,8,False,False,a - b,a - b,a - b,Signed
+sub_vec2f16,operator-(vector),1372,vec2f16,16,False,False,a - b,a - b,a - b,Signed
+sub_vec2d,operator-(vector),1372,vec2d,1,True,True,a - b,a - b,a - b,Signed
+sub_vec2d2,operator-(vector),1372,vec2d2,2,False,False,a - b,a - b,a - b,Signed
+sub_vec2d4,operator-(vector),1372,vec2d4,4,False,False,a - b,a - b,a - b,Signed
+sub_vec2d8,operator-(vector),1372,vec2d8,8,False,False,a - b,a - b,a - b,Signed
+sub_assign_scalar_vec2f,operator-=(scalar),1346,vec2f,1,True,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2f4,operator-=(scalar),1346,vec2f4,4,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2f8,operator-=(scalar),1346,vec2f8,8,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2f16,operator-=(scalar),1346,vec2f16,16,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2d,operator-=(scalar),1346,vec2d,1,True,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2d2,operator-=(scalar),1346,vec2d2,2,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2d4,operator-=(scalar),1346,vec2d4,4,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_assign_scalar_vec2d8,operator-=(scalar),1346,vec2d8,8,False,False,return a -= D(b),a -= M(b); return a,a - R(b),Signed
+sub_right_scalar_vec2f,operator-(right scalar),1372,vec2f,1,True,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2f4,operator-(right scalar),1372,vec2f4,4,False,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2f8,operator-(right scalar),1372,vec2f8,8,False,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2f16,operator-(right scalar),1372,vec2f16,16,False,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2d,operator-(right scalar),1372,vec2d,1,True,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2d2,operator-(right scalar),1372,vec2d2,2,False,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2d4,operator-(right scalar),1372,vec2d4,4,False,False,a - D(b),a - M(b),a - R(b),Signed
+sub_right_scalar_vec2d8,operator-(right scalar),1372,vec2d8,8,False,False,a - D(b),a - M(b),a - R(b),Signed
+mul_assign_vec2f,operator*=(vector),1354,vec2f,1,True,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2f4,operator*=(vector),1354,vec2f4,4,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2f8,operator*=(vector),1354,vec2f8,8,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2f16,operator*=(vector),1354,vec2f16,16,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2d,operator*=(vector),1354,vec2d,1,True,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2d2,operator*=(vector),1354,vec2d2,2,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2d4,operator*=(vector),1354,vec2d4,4,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_assign_vec2d8,operator*=(vector),1354,vec2d8,8,False,False,return a *= b,a *= b; return a,a * b,Signed
+mul_vec2f,operator*(vector),1376,vec2f,1,True,True,a * b,a * b,a * b,Signed
+mul_vec2f4,operator*(vector),1376,vec2f4,4,False,False,a * b,a * b,a * b,Signed
+mul_vec2f8,operator*(vector),1376,vec2f8,8,False,False,a * b,a * b,a * b,Signed
+mul_vec2f16,operator*(vector),1376,vec2f16,16,False,False,a * b,a * b,a * b,Signed
+mul_vec2d,operator*(vector),1376,vec2d,1,True,True,a * b,a * b,a * b,Signed
+mul_vec2d2,operator*(vector),1376,vec2d2,2,False,False,a * b,a * b,a * b,Signed
+mul_vec2d4,operator*(vector),1376,vec2d4,4,False,False,a * b,a * b,a * b,Signed
+mul_vec2d8,operator*(vector),1376,vec2d8,8,False,False,a * b,a * b,a * b,Signed
+mul_assign_scalar_vec2f,operator*=(scalar),1354,vec2f,1,True,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2f4,operator*=(scalar),1354,vec2f4,4,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2f8,operator*=(scalar),1354,vec2f8,8,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2f16,operator*=(scalar),1354,vec2f16,16,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2d,operator*=(scalar),1354,vec2d,1,True,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2d2,operator*=(scalar),1354,vec2d2,2,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2d4,operator*=(scalar),1354,vec2d4,4,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_assign_scalar_vec2d8,operator*=(scalar),1354,vec2d8,8,False,False,return a *= D(b),a *= b; return a,a * R(b),Signed
+mul_right_scalar_vec2f,operator*(right scalar),1376,vec2f,1,True,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2f4,operator*(right scalar),1376,vec2f4,4,False,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2f8,operator*(right scalar),1376,vec2f8,8,False,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2f16,operator*(right scalar),1376,vec2f16,16,False,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2d,operator*(right scalar),1376,vec2d,1,True,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2d2,operator*(right scalar),1376,vec2d2,2,False,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2d4,operator*(right scalar),1376,vec2d4,4,False,False,a * D(b),a * b,a * R(b),Signed
+mul_right_scalar_vec2d8,operator*(right scalar),1376,vec2d8,8,False,False,a * D(b),a * b,a * R(b),Signed
+div_assign_vec2f,operator/=(vector),1362,vec2f,1,True,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2f4,operator/=(vector),1362,vec2f4,4,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2f8,operator/=(vector),1362,vec2f8,8,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2f16,operator/=(vector),1362,vec2f16,16,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2d,operator/=(vector),1362,vec2d,1,True,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2d2,operator/=(vector),1362,vec2d2,2,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2d4,operator/=(vector),1362,vec2d4,4,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_assign_vec2d8,operator/=(vector),1362,vec2d8,8,False,False,return a /= b,a /= b; return a,a / b,Signed
+div_vec2f,operator/(vector),1378,vec2f,1,True,True,a / b,a / b,a / b,Signed
+div_vec2f4,operator/(vector),1378,vec2f4,4,False,False,a / b,a / b,a / b,Signed
+div_vec2f8,operator/(vector),1378,vec2f8,8,False,False,a / b,a / b,a / b,Signed
+div_vec2f16,operator/(vector),1378,vec2f16,16,False,False,a / b,a / b,a / b,Signed
+div_vec2d,operator/(vector),1378,vec2d,1,True,True,a / b,a / b,a / b,Signed
+div_vec2d2,operator/(vector),1378,vec2d2,2,False,False,a / b,a / b,a / b,Signed
+div_vec2d4,operator/(vector),1378,vec2d4,4,False,False,a / b,a / b,a / b,Signed
+div_vec2d8,operator/(vector),1378,vec2d8,8,False,False,a / b,a / b,a / b,Signed
+div_assign_scalar_vec2f,operator/=(scalar),1362,vec2f,1,True,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2f4,operator/=(scalar),1362,vec2f4,4,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2f8,operator/=(scalar),1362,vec2f8,8,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2f16,operator/=(scalar),1362,vec2f16,16,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2d,operator/=(scalar),1362,vec2d,1,True,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2d2,operator/=(scalar),1362,vec2d2,2,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2d4,operator/=(scalar),1362,vec2d4,4,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_assign_scalar_vec2d8,operator/=(scalar),1362,vec2d8,8,False,False,return a /= D(b),a /= b; return a,a / R(b),Signed
+div_right_scalar_vec2f,operator/(right scalar),1378,vec2f,1,True,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2f4,operator/(right scalar),1378,vec2f4,4,False,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2f8,operator/(right scalar),1378,vec2f8,8,False,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2f16,operator/(right scalar),1378,vec2f16,16,False,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2d,operator/(right scalar),1378,vec2d,1,True,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2d2,operator/(right scalar),1378,vec2d2,2,False,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2d4,operator/(right scalar),1378,vec2d4,4,False,False,a / D(b),a / b,a / R(b),Signed
+div_right_scalar_vec2d8,operator/(right scalar),1378,vec2d8,8,False,False,a / D(b),a / b,a / R(b),Signed
+negate_vec2f,unary minus,1374,vec2f,1,True,False,-a,-a,-a,Signed
+negate_vec2f4,unary minus,1374,vec2f4,4,False,False,-a,-a,-a,Signed
+negate_vec2f8,unary minus,1374,vec2f8,8,False,False,-a,-a,-a,Signed
+negate_vec2f16,unary minus,1374,vec2f16,16,False,False,-a,-a,-a,Signed
+negate_vec2d,unary minus,1374,vec2d,1,True,False,-a,-a,-a,Signed
+negate_vec2d2,unary minus,1374,vec2d2,2,False,False,-a,-a,-a,Signed
+negate_vec2d4,unary minus,1374,vec2d4,4,False,False,-a,-a,-a,Signed
+negate_vec2d8,unary minus,1374,vec2d8,8,False,False,-a,-a,-a,Signed
+gt_vec2f,operator> numeric,1385,vec2f,1,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2f4,operator> numeric,1385,vec2f4,4,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2f8,operator> numeric,1385,vec2f8,8,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2f16,operator> numeric,1385,vec2f16,16,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2d,operator> numeric,1385,vec2d,1,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2d2,operator> numeric,1385,vec2d2,2,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2d4,operator> numeric,1385,vec2d4,4,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+gt_vec2d8,operator> numeric,1385,vec2d8,8,False,False,a > b,M(a > b),"R{double(a.x > b.x),double(a.y > b.y)}",Signed
+greaterThan_vec2f,greaterThan,1403,vec2f,1,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2f4,greaterThan,1403,vec2f4,4,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2f8,greaterThan,1403,vec2f8,8,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2f16,greaterThan,1403,vec2f16,16,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2d,greaterThan,1403,vec2d,1,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2d2,greaterThan,1403,vec2d2,2,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2d4,greaterThan,1403,vec2d4,4,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+greaterThan_vec2d8,greaterThan,1403,vec2d8,8,False,False,a.greaterThan(b),(a > b).all(),double(a.x > b.x && a.y > b.y),Signed
+ge_vec2f,operator>= numeric,1389,vec2f,1,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2f4,operator>= numeric,1389,vec2f4,4,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2f8,operator>= numeric,1389,vec2f8,8,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2f16,operator>= numeric,1389,vec2f16,16,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2d,operator>= numeric,1389,vec2d,1,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2d2,operator>= numeric,1389,vec2d2,2,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2d4,operator>= numeric,1389,vec2d4,4,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+ge_vec2d8,operator>= numeric,1389,vec2d8,8,False,False,a >= b,M(a >= b),"R{double(a.x >= b.x),double(a.y >= b.y)}",Signed
+greaterThanOrEquals_vec2f,greaterThanOrEquals,1406,vec2f,1,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2f4,greaterThanOrEquals,1406,vec2f4,4,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2f8,greaterThanOrEquals,1406,vec2f8,8,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2f16,greaterThanOrEquals,1406,vec2f16,16,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2d,greaterThanOrEquals,1406,vec2d,1,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2d2,greaterThanOrEquals,1406,vec2d2,2,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2d4,greaterThanOrEquals,1406,vec2d4,4,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+greaterThanOrEquals_vec2d8,greaterThanOrEquals,1406,vec2d8,8,False,False,a.greaterThanOrEquals(b),(a >= b).all(),double(a.x >= b.x && a.y >= b.y),Signed
+lt_vec2f,operator< numeric,1392,vec2f,1,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2f4,operator< numeric,1392,vec2f4,4,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2f8,operator< numeric,1392,vec2f8,8,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2f16,operator< numeric,1392,vec2f16,16,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2d,operator< numeric,1392,vec2d,1,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2d2,operator< numeric,1392,vec2d2,2,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2d4,operator< numeric,1392,vec2d4,4,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lt_vec2d8,operator< numeric,1392,vec2d8,8,False,False,a < b,M(a < b),"R{double(a.x < b.x),double(a.y < b.y)}",Signed
+lessThan_vec2f,lessThan,1409,vec2f,1,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2f4,lessThan,1409,vec2f4,4,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2f8,lessThan,1409,vec2f8,8,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2f16,lessThan,1409,vec2f16,16,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2d,lessThan,1409,vec2d,1,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2d2,lessThan,1409,vec2d2,2,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2d4,lessThan,1409,vec2d4,4,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+lessThan_vec2d8,lessThan,1409,vec2d8,8,False,False,a.lessThan(b),(a < b).all(),double(a.x < b.x && a.y < b.y),Signed
+le_vec2f,operator<= numeric,1396,vec2f,1,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2f4,operator<= numeric,1396,vec2f4,4,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2f8,operator<= numeric,1396,vec2f8,8,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2f16,operator<= numeric,1396,vec2f16,16,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2d,operator<= numeric,1396,vec2d,1,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2d2,operator<= numeric,1396,vec2d2,2,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2d4,operator<= numeric,1396,vec2d4,4,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+le_vec2d8,operator<= numeric,1396,vec2d8,8,False,False,a <= b,M(a <= b),"R{double(a.x <= b.x),double(a.y <= b.y)}",Signed
+lessThanOrEquals_vec2f,lessThanOrEquals,1412,vec2f,1,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2f4,lessThanOrEquals,1412,vec2f4,4,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2f8,lessThanOrEquals,1412,vec2f8,8,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2f16,lessThanOrEquals,1412,vec2f16,16,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2d,lessThanOrEquals,1412,vec2d,1,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2d2,lessThanOrEquals,1412,vec2d2,2,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2d4,lessThanOrEquals,1412,vec2d4,4,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+lessThanOrEquals_vec2d8,lessThanOrEquals,1412,vec2d8,8,False,False,a.lessThanOrEquals(b),(a <= b).all(),double(a.x <= b.x && a.y <= b.y),Signed
+sum_vec2f,sum,1415,vec2f,1,True,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2f4,sum,1415,vec2f4,4,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2f8,sum,1415,vec2f8,8,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2f16,sum,1415,vec2f16,16,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2d,sum,1415,vec2d,1,True,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2d2,sum,1415,vec2d2,2,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2d4,sum,1415,vec2d4,4,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+sum_vec2d8,sum,1415,vec2d8,8,False,False,a.sum(),a.sum(),a.x+a.y,Signed
+product_vec2f,product,1417,vec2f,1,True,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2f4,product,1417,vec2f4,4,False,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2f8,product,1417,vec2f8,8,False,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2f16,product,1417,vec2f16,16,False,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2d,product,1417,vec2d,1,True,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2d2,product,1417,vec2d2,2,False,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2d4,product,1417,vec2d4,4,False,False,a.prod(),a.product(),a.x*a.y,Signed
+product_vec2d8,product,1417,vec2d8,8,False,False,a.prod(),a.product(),a.x*a.y,Signed
+dot_vec2f,dot,1419,vec2f,1,True,True,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2f4,dot,1419,vec2f4,4,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2f8,dot,1419,vec2f8,8,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2f16,dot,1419,vec2f16,16,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2d,dot,1419,vec2d,1,True,True,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2d2,dot,1419,vec2d2,2,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2d4,dot,1419,vec2d4,4,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+dot_vec2d8,dot,1419,vec2d8,8,False,False,a.dot(b),"mm::dot(a,b)",a.x*b.x+a.y*b.y,Signed
+length_vec2f,length,1421,vec2f,1,True,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2f4,length,1421,vec2f4,4,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2f8,length,1421,vec2f8,8,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2f16,length,1421,vec2f16,16,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2d,length,1421,vec2d,1,True,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2d2,length,1421,vec2d2,2,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2d4,length,1421,vec2d4,4,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_vec2d8,length,1421,vec2d8,8,False,False,a.length(),a.length(),std::sqrt(a.x*a.x+a.y*a.y),Signed
+length_squared_vec2f,length_squared,1423,vec2f,1,True,True,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2f4,length_squared,1423,vec2f4,4,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2f8,length_squared,1423,vec2f8,8,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2f16,length_squared,1423,vec2f16,16,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2d,length_squared,1423,vec2d,1,True,True,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2d2,length_squared,1423,vec2d2,2,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2d4,length_squared,1423,vec2d4,4,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+length_squared_vec2d8,length_squared,1423,vec2d8,8,False,False,a.lengthSquared(),a.dot(),a.x*a.x+a.y*a.y,Signed
+free_add_vec2f,free_add,4771,vec2f,1,True,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2f4,free_add,4771,vec2f4,4,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2f8,free_add,4771,vec2f8,8,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2f16,free_add,4771,vec2f16,16,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2d,free_add,4771,vec2d,1,True,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2d2,free_add,4771,vec2d2,2,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2d4,free_add,4771,vec2d4,4,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+free_add_vec2d8,free_add,4771,vec2d8,8,False,False,dex::add(a),a.sum(),a.x+a.y,Signed
+horizontal_min_vec2f,horizontal_min,4749,vec2f,1,True,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2f4,horizontal_min,4749,vec2f4,4,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2f8,horizontal_min,4749,vec2f8,8,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2f16,horizontal_min,4749,vec2f16,16,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2d,horizontal_min,4749,vec2d,1,True,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2d2,horizontal_min,4749,vec2d2,2,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2d4,horizontal_min,4749,vec2d4,4,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_min_vec2d8,horizontal_min,4749,vec2d8,8,False,False,dex::horizontal_min(a),a.min(),"std::min(a.x,a.y)",Signed
+horizontal_max_vec2f,horizontal_max,4765,vec2f,1,True,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2f4,horizontal_max,4765,vec2f4,4,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2f8,horizontal_max,4765,vec2f8,8,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2f16,horizontal_max,4765,vec2f16,16,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2d,horizontal_max,4765,vec2d,1,True,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2d2,horizontal_max,4765,vec2d2,2,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2d4,horizontal_max,4765,vec2d4,4,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+horizontal_max_vec2d8,horizontal_max,4765,vec2d8,8,False,False,dex::horizontal_max(a),a.max(),"std::max(a.x,a.y)",Signed
+normalize_vec2f,normalize (in place),1426,vec2f,1,True,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2f4,normalize (in place),1426,vec2f4,4,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2f8,normalize (in place),1426,vec2f8,8,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2f16,normalize (in place),1426,vec2f16,16,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2d,normalize (in place),1426,vec2d,1,True,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2d2,normalize (in place),1426,vec2d2,2,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2d4,normalize (in place),1426,vec2d4,4,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalize_vec2d8,normalize (in place),1426,vec2d8,8,False,False,return a.normalize(),a = a.normalized(); return a,a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2f,normalized,1434,vec2f,1,True,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2f4,normalized,1434,vec2f4,4,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2f8,normalized,1434,vec2f8,8,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2f16,normalized,1434,vec2f16,16,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2d,normalized,1434,vec2d,1,True,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2d2,normalized,1434,vec2d2,2,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2d4,normalized,1434,vec2d4,4,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+normalized_vec2d8,normalized,1434,vec2d8,8,False,False,a.normalized(),a.normalized(),a/R(std::sqrt(a.x*a.x+a.y*a.y)),Signed
+swizzle_xy_vec2f,xy(),1470,vec2f,1,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2f4,xy(),1470,vec2f4,4,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2f8,xy(),1470,vec2f8,8,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2f16,xy(),1470,vec2f16,16,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2d,xy(),1470,vec2d,1,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2d2,xy(),1470,vec2d2,2,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2d4,xy(),1470,vec2d4,4,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_xy_vec2d8,xy(),1470,vec2d8,8,False,False,a.xy(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uu_vec2f,uu(),1472,vec2f,1,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2f4,uu(),1472,vec2f4,4,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2f8,uu(),1472,vec2f8,8,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2f16,uu(),1472,vec2f16,16,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2d,uu(),1472,vec2d,1,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2d2,uu(),1472,vec2d2,2,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2d4,uu(),1472,vec2d4,4,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uu_vec2d8,uu(),1472,vec2d8,8,False,False,a.uu(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2f,xx(),1474,vec2f,1,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2f4,xx(),1474,vec2f4,4,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2f8,xx(),1474,vec2f8,8,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2f16,xx(),1474,vec2f16,16,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2d,xx(),1474,vec2d,1,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2d2,xx(),1474,vec2d2,2,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2d4,xx(),1474,vec2d4,4,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_xx_vec2d8,xx(),1474,vec2d8,8,False,False,a.xx(),"mm::gather<'x','x'>(a)","R{a.x,a.x}",Signed
+swizzle_uv_vec2f,uv(),1476,vec2f,1,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2f4,uv(),1476,vec2f4,4,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2f8,uv(),1476,vec2f8,8,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2f16,uv(),1476,vec2f16,16,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2d,uv(),1476,vec2d,1,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2d2,uv(),1476,vec2d2,2,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2d4,uv(),1476,vec2d4,4,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_uv_vec2d8,uv(),1476,vec2d8,8,False,False,a.uv(),"mm::gather<'x','y'>(a)","R{a.x,a.y}",Signed
+swizzle_yx_vec2f,yx(),1478,vec2f,1,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2f4,yx(),1478,vec2f4,4,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2f8,yx(),1478,vec2f8,8,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2f16,yx(),1478,vec2f16,16,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2d,yx(),1478,vec2d,1,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2d2,yx(),1478,vec2d2,2,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2d4,yx(),1478,vec2d4,4,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yx_vec2d8,yx(),1478,vec2d8,8,False,False,a.yx(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2f,vu(),1480,vec2f,1,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2f4,vu(),1480,vec2f4,4,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2f8,vu(),1480,vec2f8,8,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2f16,vu(),1480,vec2f16,16,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2d,vu(),1480,vec2d,1,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2d2,vu(),1480,vec2d2,2,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2d4,vu(),1480,vec2d4,4,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_vu_vec2d8,vu(),1480,vec2d8,8,False,False,a.vu(),"mm::gather<'y','x'>(a)","R{a.y,a.x}",Signed
+swizzle_yy_vec2f,yy(),1482,vec2f,1,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2f4,yy(),1482,vec2f4,4,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2f8,yy(),1482,vec2f8,8,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2f16,yy(),1482,vec2f16,16,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2d,yy(),1482,vec2d,1,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2d2,yy(),1482,vec2d2,2,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2d4,yy(),1482,vec2d4,4,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_yy_vec2d8,yy(),1482,vec2d8,8,False,False,a.yy(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2f,vv(),1484,vec2f,1,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2f4,vv(),1484,vec2f4,4,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2f8,vv(),1484,vec2f8,8,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2f16,vv(),1484,vec2f16,16,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2d,vv(),1484,vec2d,1,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2d2,vv(),1484,vec2d2,2,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2d4,vv(),1484,vec2d4,4,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+swizzle_vv_vec2d8,vv(),1484,vec2d8,8,False,False,a.vv(),"mm::gather<'y','y'>(a)","R{a.y,a.y}",Signed
+get0_vec2f,get<0>,1489,vec2f,1,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2f4,get<0>,1489,vec2f4,4,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2f8,get<0>,1489,vec2f8,8,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2f16,get<0>,1489,vec2f16,16,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2d,get<0>,1489,vec2d,1,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2d2,get<0>,1489,vec2d2,2,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2d4,get<0>,1489,vec2d4,4,False,False,a.template get<0>(),a[0],a.x,Signed
+get0_vec2d8,get<0>,1489,vec2d8,8,False,False,a.template get<0>(),a[0],a.x,Signed
+set0_vec2f,set<0>,1497,vec2f,1,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2f4,set<0>,1497,vec2f4,4,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2f8,set<0>,1497,vec2f8,8,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2f16,set<0>,1497,vec2f16,16,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2d,set<0>,1497,vec2d,1,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2d2,set<0>,1497,vec2d2,2,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2d4,set<0>,1497,vec2d4,4,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+set0_vec2d8,set<0>,1497,vec2d8,8,False,False,a.template set<0>(b); return a,a[0]=b; return a,a.x=b; return a,Signed
+get00_vec2f,"get<0,0>",1505,vec2f,1,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2f4,"get<0,0>",1505,vec2f4,4,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2f8,"get<0,0>",1505,vec2f8,8,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2f16,"get<0,0>",1505,vec2f16,16,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2d,"get<0,0>",1505,vec2d,1,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2d2,"get<0,0>",1505,vec2d2,2,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2d4,"get<0,0>",1505,vec2d4,4,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+get00_vec2d8,"get<0,0>",1505,vec2d8,8,False,False,"a.template get<0,0>()","mm::gather<0,0>(a)","R{a.x,a.x}",Signed
+set00_vec2f,"set<0,0>",1513,vec2f,1,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2f4,"set<0,0>",1513,vec2f4,4,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2f8,"set<0,0>",1513,vec2f8,8,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2f16,"set<0,0>",1513,vec2f16,16,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2d,"set<0,0>",1513,vec2d,1,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2d2,"set<0,0>",1513,vec2d2,2,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2d4,"set<0,0>",1513,vec2d4,4,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+set00_vec2d8,"set<0,0>",1513,vec2d8,8,False,False,"a.template set<0,0>(b,c); return a","mm::scatter<0,0>(a,M{b,c})",a.x=b; a.x=c; return a,Signed
+get01_vec2f,"get<0,1>",1505,vec2f,1,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2f4,"get<0,1>",1505,vec2f4,4,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2f8,"get<0,1>",1505,vec2f8,8,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2f16,"get<0,1>",1505,vec2f16,16,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2d,"get<0,1>",1505,vec2d,1,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2d2,"get<0,1>",1505,vec2d2,2,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2d4,"get<0,1>",1505,vec2d4,4,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+get01_vec2d8,"get<0,1>",1505,vec2d8,8,False,False,"a.template get<0,1>()","mm::gather<0,1>(a)","R{a.x,a.y}",Signed
+set01_vec2f,"set<0,1>",1513,vec2f,1,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2f4,"set<0,1>",1513,vec2f4,4,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2f8,"set<0,1>",1513,vec2f8,8,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2f16,"set<0,1>",1513,vec2f16,16,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2d,"set<0,1>",1513,vec2d,1,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2d2,"set<0,1>",1513,vec2d2,2,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2d4,"set<0,1>",1513,vec2d4,4,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+set01_vec2d8,"set<0,1>",1513,vec2d8,8,False,False,"a.template set<0,1>(b,c); return a","mm::scatter<0,1>(a,M{b,c})",a.x=b; a.y=c; return a,Signed
+get1_vec2f,get<1>,1489,vec2f,1,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2f4,get<1>,1489,vec2f4,4,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2f8,get<1>,1489,vec2f8,8,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2f16,get<1>,1489,vec2f16,16,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2d,get<1>,1489,vec2d,1,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2d2,get<1>,1489,vec2d2,2,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2d4,get<1>,1489,vec2d4,4,False,False,a.template get<1>(),a[1],a.y,Signed
+get1_vec2d8,get<1>,1489,vec2d8,8,False,False,a.template get<1>(),a[1],a.y,Signed
+set1_vec2f,set<1>,1497,vec2f,1,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2f4,set<1>,1497,vec2f4,4,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2f8,set<1>,1497,vec2f8,8,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2f16,set<1>,1497,vec2f16,16,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2d,set<1>,1497,vec2d,1,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2d2,set<1>,1497,vec2d2,2,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2d4,set<1>,1497,vec2d4,4,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+set1_vec2d8,set<1>,1497,vec2d8,8,False,False,a.template set<1>(b); return a,a[1]=b; return a,a.y=b; return a,Signed
+get10_vec2f,"get<1,0>",1505,vec2f,1,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2f4,"get<1,0>",1505,vec2f4,4,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2f8,"get<1,0>",1505,vec2f8,8,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2f16,"get<1,0>",1505,vec2f16,16,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2d,"get<1,0>",1505,vec2d,1,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2d2,"get<1,0>",1505,vec2d2,2,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2d4,"get<1,0>",1505,vec2d4,4,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+get10_vec2d8,"get<1,0>",1505,vec2d8,8,False,False,"a.template get<1,0>()","mm::gather<1,0>(a)","R{a.y,a.x}",Signed
+set10_vec2f,"set<1,0>",1513,vec2f,1,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2f4,"set<1,0>",1513,vec2f4,4,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2f8,"set<1,0>",1513,vec2f8,8,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2f16,"set<1,0>",1513,vec2f16,16,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2d,"set<1,0>",1513,vec2d,1,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2d2,"set<1,0>",1513,vec2d2,2,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2d4,"set<1,0>",1513,vec2d4,4,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+set10_vec2d8,"set<1,0>",1513,vec2d8,8,False,False,"a.template set<1,0>(b,c); return a","mm::scatter<1,0>(a,M{b,c})",a.y=b; a.x=c; return a,Signed
+get11_vec2f,"get<1,1>",1505,vec2f,1,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2f4,"get<1,1>",1505,vec2f4,4,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2f8,"get<1,1>",1505,vec2f8,8,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2f16,"get<1,1>",1505,vec2f16,16,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2d,"get<1,1>",1505,vec2d,1,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2d2,"get<1,1>",1505,vec2d2,2,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2d4,"get<1,1>",1505,vec2d4,4,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+get11_vec2d8,"get<1,1>",1505,vec2d8,8,False,False,"a.template get<1,1>()","mm::gather<1,1>(a)","R{a.y,a.y}",Signed
+set11_vec2f,"set<1,1>",1513,vec2f,1,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2f4,"set<1,1>",1513,vec2f4,4,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2f8,"set<1,1>",1513,vec2f8,8,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2f16,"set<1,1>",1513,vec2f16,16,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2d,"set<1,1>",1513,vec2d,1,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2d2,"set<1,1>",1513,vec2d2,2,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2d4,"set<1,1>",1513,vec2d4,4,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+set11_vec2d8,"set<1,1>",1513,vec2d8,8,False,False,"a.template set<1,1>(b,c); return a","mm::scatter<1,1>(a,M{b,c})",a.y=b; a.y=c; return a,Signed
+select_vec2f,select,4701,vec2f,1,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2f4,select,4701,vec2f4,4,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2f8,select,4701,vec2f8,8,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2f16,select,4701,vec2f16,16,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2d,select,4701,vec2d,1,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2d2,select,4701,vec2d2,2,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2d4,select,4701,vec2d4,4,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+select_vec2d8,select,4701,vec2d8,8,False,False,"dex::select(c,a,b)","mm::lerp(b,a,c)",c?a:b,Signed
+change_sign_vec2f,if_changeSign,4710,vec2f,1,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2f4,if_changeSign,4710,vec2f4,4,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2f8,if_changeSign,4710,vec2f8,8,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2f16,if_changeSign,4710,vec2f16,16,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2d,if_changeSign,4710,vec2d,1,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2d2,if_changeSign,4710,vec2d2,2,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2d4,if_changeSign,4710,vec2d4,4,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+change_sign_vec2d8,if_changeSign,4710,vec2d8,8,False,False,"dex::if_changeSign(b,a)","mm::lerp(a,-a,b)",b?-a:a,Signed
+add_left_scalar_vec2f,operator+(left scalar),4716,vec2f,1,True,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2f4,operator+(left scalar),4716,vec2f4,4,False,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2f8,operator+(left scalar),4716,vec2f8,8,False,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2f16,operator+(left scalar),4716,vec2f16,16,False,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2d,operator+(left scalar),4716,vec2d,1,True,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2d2,operator+(left scalar),4716,vec2d2,2,False,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2d4,operator+(left scalar),4716,vec2d4,4,False,False,b + a,M(b) + a,R(b) + a,Signed
+add_left_scalar_vec2d8,operator+(left scalar),4716,vec2d8,8,False,False,b + a,M(b) + a,R(b) + a,Signed
+sub_left_scalar_vec2f,operator-(left scalar),4721,vec2f,1,True,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2f4,operator-(left scalar),4721,vec2f4,4,False,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2f8,operator-(left scalar),4721,vec2f8,8,False,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2f16,operator-(left scalar),4721,vec2f16,16,False,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2d,operator-(left scalar),4721,vec2d,1,True,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2d2,operator-(left scalar),4721,vec2d2,2,False,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2d4,operator-(left scalar),4721,vec2d4,4,False,False,b - a,M(b) - a,R(b) - a,Signed
+sub_left_scalar_vec2d8,operator-(left scalar),4721,vec2d8,8,False,False,b - a,M(b) - a,R(b) - a,Signed
+mul_left_scalar_vec2f,operator*(left scalar),4726,vec2f,1,True,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2f4,operator*(left scalar),4726,vec2f4,4,False,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2f8,operator*(left scalar),4726,vec2f8,8,False,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2f16,operator*(left scalar),4726,vec2f16,16,False,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2d,operator*(left scalar),4726,vec2d,1,True,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2d2,operator*(left scalar),4726,vec2d2,2,False,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2d4,operator*(left scalar),4726,vec2d4,4,False,False,b * a,b * a,R(b) * a,Signed
+mul_left_scalar_vec2d8,operator*(left scalar),4726,vec2d8,8,False,False,b * a,b * a,R(b) * a,Signed
+div_left_scalar_vec2f,operator/(left scalar),4732,vec2f,1,True,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2f4,operator/(left scalar),4732,vec2f4,4,False,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2f8,operator/(left scalar),4732,vec2f8,8,False,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2f16,operator/(left scalar),4732,vec2f16,16,False,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2d,operator/(left scalar),4732,vec2d,1,True,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2d2,operator/(left scalar),4732,vec2d2,2,False,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2d4,operator/(left scalar),4732,vec2d4,4,False,False,b / a,b / a,R(b) / a,Signed
+div_left_scalar_vec2d8,operator/(left scalar),4732,vec2d8,8,False,False,b / a,b / a,R(b) / a,Signed
+min_vec2f,min(vector),4739,vec2f,1,True,True,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2f4,min(vector),4739,vec2f4,4,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2f8,min(vector),4739,vec2f8,8,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2f16,min(vector),4739,vec2f16,16,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2d,min(vector),4739,vec2d,1,True,True,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2d2,min(vector),4739,vec2d2,2,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2d4,min(vector),4739,vec2d4,4,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_vec2d8,min(vector),4739,vec2d8,8,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,b)",Signed
+min_scalar_vec2f,min(scalar),4744,vec2f,1,True,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2f4,min(scalar),4744,vec2f4,4,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2f8,min(scalar),4744,vec2f8,8,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2f16,min(scalar),4744,vec2f16,16,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2d,min(scalar),4744,vec2d,1,True,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2d2,min(scalar),4744,vec2d2,2,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2d4,min(scalar),4744,vec2d4,4,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+min_scalar_vec2d8,min(scalar),4744,vec2d8,8,False,False,"dex::min(a,b)","mm::min(a,b)","min(a,R(b))",Signed
+max_vec2f,max(vector),4755,vec2f,1,True,True,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2f4,max(vector),4755,vec2f4,4,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2f8,max(vector),4755,vec2f8,8,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2f16,max(vector),4755,vec2f16,16,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2d,max(vector),4755,vec2d,1,True,True,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2d2,max(vector),4755,vec2d2,2,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2d4,max(vector),4755,vec2d4,4,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_vec2d8,max(vector),4755,vec2d8,8,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,b)",Signed
+max_scalar_vec2f,max(scalar),4760,vec2f,1,True,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2f4,max(scalar),4760,vec2f4,4,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2f8,max(scalar),4760,vec2f8,8,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2f16,max(scalar),4760,vec2f16,16,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2d,max(scalar),4760,vec2d,1,True,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2d2,max(scalar),4760,vec2d2,2,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2d4,max(scalar),4760,vec2d4,4,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+max_scalar_vec2d8,max(scalar),4760,vec2d8,8,False,False,"dex::max(a,b)","mm::max(a,b)","max(a,R(b))",Signed
+abs_vec2f,abs,5078,vec2f,1,True,True,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2f4,abs,5078,vec2f4,4,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2f8,abs,5078,vec2f8,8,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2f16,abs,5078,vec2f16,16,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2d,abs,5078,vec2d,1,True,True,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2d2,abs,5078,vec2d2,2,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2d4,abs,5078,vec2d4,4,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+abs_vec2d8,abs,5078,vec2d8,8,False,False,dex::abs(a),mm::abs(a),"unary(a,[](double x){return std::abs(x);})",Signed
+exp_vec2f,exp,5084,vec2f,1,True,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2f4,exp,5084,vec2f4,4,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2f8,exp,5084,vec2f8,8,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2f16,exp,5084,vec2f16,16,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2d,exp,5084,vec2d,1,True,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2d2,exp,5084,vec2d2,2,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2d4,exp,5084,vec2d4,4,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+exp_vec2d8,exp,5084,vec2d8,8,False,False,dex::exp(a),"M{mm::exp(a.x()),mm::exp(a.y())}","unary(a,[](double x){return std::exp(x);})",Signed
+sqrt_vec2f,sqrt,5090,vec2f,1,True,True,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2f4,sqrt,5090,vec2f4,4,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2f8,sqrt,5090,vec2f8,8,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2f16,sqrt,5090,vec2f16,16,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2d,sqrt,5090,vec2d,1,True,True,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2d2,sqrt,5090,vec2d2,2,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2d4,sqrt,5090,vec2d4,4,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sqrt_vec2d8,sqrt,5090,vec2d8,8,False,False,dex::sqrt(a),mm::sqrt(a),"unary(a,[](double x){return std::sqrt(x);})",Positive
+sin_vec2f,sin,5096,vec2f,1,True,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2f4,sin,5096,vec2f4,4,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2f8,sin,5096,vec2f8,8,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2f16,sin,5096,vec2f16,16,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2d,sin,5096,vec2d,1,True,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2d2,sin,5096,vec2d2,2,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2d4,sin,5096,vec2d4,4,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+sin_vec2d8,sin,5096,vec2d8,8,False,False,dex::sin(a),"M{mm::sin(mm::Rad<T>{a.x()}),mm::sin(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::sin(x);})",Signed
+cos_vec2f,cos,5102,vec2f,1,True,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2f4,cos,5102,vec2f4,4,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2f8,cos,5102,vec2f8,8,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2f16,cos,5102,vec2f16,16,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2d,cos,5102,vec2d,1,True,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2d2,cos,5102,vec2d2,2,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2d4,cos,5102,vec2d4,4,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+cos_vec2d8,cos,5102,vec2d8,8,False,False,dex::cos(a),"M{mm::cos(mm::Rad<T>{a.x()}),mm::cos(mm::Rad<T>{a.y()})}","unary(a,[](double x){return std::cos(x);})",Signed
+floor_vec2f,floor,5168,vec2f,1,True,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2f4,floor,5168,vec2f4,4,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2f8,floor,5168,vec2f8,8,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2f16,floor,5168,vec2f16,16,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2d,floor,5168,vec2d,1,True,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2d2,floor,5168,vec2d2,2,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2d4,floor,5168,vec2d4,4,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+floor_vec2d8,floor,5168,vec2d8,8,False,False,dex::floor(a),mm::floor(a),"unary(a,[](double x){return std::floor(x);})",Signed
+ceil_vec2f,ceil,5174,vec2f,1,True,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2f4,ceil,5174,vec2f4,4,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2f8,ceil,5174,vec2f8,8,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2f16,ceil,5174,vec2f16,16,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2d,ceil,5174,vec2d,1,True,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2d2,ceil,5174,vec2d2,2,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2d4,ceil,5174,vec2d4,4,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+ceil_vec2d8,ceil,5174,vec2d8,8,False,False,dex::ceil(a),mm::ceil(a),"unary(a,[](double x){return std::ceil(x);})",Signed
+sign_vec2f,sign (nonzero),5071/5116/5122/5128,vec2f,1,True,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2f4,sign (nonzero),5071/5116/5122/5128,vec2f4,4,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2f8,sign (nonzero),5071/5116/5122/5128,vec2f8,8,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2f16,sign (nonzero),5071/5116/5122/5128,vec2f16,16,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2d,sign (nonzero),5071/5116/5122/5128,vec2d,1,True,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2d2,sign (nonzero),5071/5116/5122/5128,vec2d2,2,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2d4,sign (nonzero),5071/5116/5122/5128,vec2d4,4,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+sign_vec2d8,sign (nonzero),5071/5116/5122/5128,vec2d8,8,False,False,dex::sign(a),mm::sign(a),"unary(a,[](double x){return x<0?-1.0:1.0;})",Signed
+step_vec2f,step,5134/5139/5144,vec2f,1,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2f4,step,5134/5139/5144,vec2f4,4,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2f8,step,5134/5139/5144,vec2f8,8,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2f16,step,5134/5139/5144,vec2f16,16,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2d,step,5134/5139/5144,vec2d,1,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2d2,step,5134/5139/5144,vec2d2,2,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2d4,step,5134/5139/5144,vec2d4,4,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+step_vec2d8,step,5134/5139/5144,vec2d8,8,False,False,"dex::step(a,b)",M(b>=a),"R{double(b.x>=a.x),double(b.y>=a.y)}",Signed
+pow_vector_vec2f,pow(coordinate exponents),5150,vec2f,1,True,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2f4,pow(coordinate exponents),5150,vec2f4,4,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2f8,pow(coordinate exponents),5150,vec2f8,8,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2f16,pow(coordinate exponents),5150,vec2f16,16,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2d,pow(coordinate exponents),5150,vec2d,1,True,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2d2,pow(coordinate exponents),5150,vec2d2,2,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2d4,pow(coordinate exponents),5150,vec2d4,4,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_vector_vec2d8,pow(coordinate exponents),5150,vec2d8,8,False,False,"dex::pow(a,b)","M{mm::pow(a.x(),b.x()),mm::pow(a.y(),b.y())}","binary(a,b,[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2f,pow(scalar exponent),5156,vec2f,1,True,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2f4,pow(scalar exponent),5156,vec2f4,4,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2f8,pow(scalar exponent),5156,vec2f8,8,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2f16,pow(scalar exponent),5156,vec2f16,16,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2d,pow(scalar exponent),5156,vec2d,1,True,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2d2,pow(scalar exponent),5156,vec2d2,2,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2d4,pow(scalar exponent),5156,vec2d4,4,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive
+pow_scalar_vec2d8,pow(scalar exponent),5156,vec2d8,8,False,False,"dex::pow(a,b)","mm::pow(a,b)","binary(a,R(b),[](double x,double y){return std::pow(x,y);})",Positive

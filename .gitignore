@@ -34,3 +34,6 @@
 # Standalone CMake builds
 /build/
 /build-tests/
+
+# Local benchmark and tuning workspace
+/work/
