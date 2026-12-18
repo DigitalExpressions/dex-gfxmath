@@ -56,4 +56,63 @@ A ratio of `1.01 [0.99, 1.02]` is a tie. A ratio of `1.05 [1.01, 1.09]` is incon
 
 ## Performance tuning
 
-The tuning instructions will be provided separately.
+### Goal and API preservation
+
+Improve the existing GfxMath implementations so they beat the equivalent MagnumMath operations while keeping the GfxMath public API intact. A statistically confirmed tie with MagnumMath is an acceptable outcome when further optimization would require an API change or reduced numerical accuracy. Apply the established tie classification and document the reason for accepting the tie.
+
+- Retain the functions, names, and signatures identified in the benchmark wherever possible. Optimize the implementation behind the existing public entry points.
+- Preserve the documented mathematical behavior, precision, supported input domain, layout contracts, and return values. Preserve existing type sizes, alignment, memory layouts, and ABI, with particular attention to the packed and padded vec3 types.
+- Ask for approval before changing any existing function signature. Explain the proposed change, why it is necessary for performance, and its impact on existing callers.
+- Use the existing benchmark cases to compare the original GfxMath implementation, the proposed implementation, and MagnumMath.
+
+### Tuning slices and priorities
+
+Organize the tuning work by type in this order.
+
+1. `vec2`
+2. `vec3`, including legacy, packed, and padded layouts
+3. `vec4`
+4. Matrices
+5. Quaternions
+
+Use the [completed benchmark baseline](baseline-review.md) and [tuning candidates](baseline-review/tuning-candidates.csv) to identify the work in each type. Begin with confirmed MagnumMath wins where MagnumMath's performance lead is greater than 10% on SSE2 or AVX2. In the baseline's Perf lead column, this corresponds to a GfxMath median time divided by the MagnumMath median time greater than 1.10. The existing winner and tie classification rules continue to apply. Within each type, consider both the relative performance lead and the absolute time that can be saved per result. Group benchmarks that share an underlying implementation so the effect of a common optimization is evaluated together.
+
+Follow the investigation and verification workflow in [tuning-slices.md] for each selected target. Diagnose the cause of the gap using the source, exact benchmark call, and generated code before proposing a change.
+
+### VCL and architecture portability
+
+- Keep the GfxMath implementations portable across x86 and Arm. The `vcl2-xa64` dependency provides the architecture abstraction.
+- Prefer smarter use of existing VCL operations and data representations. Use portable C++ and compiler vectorization where they produce better code.
+- Avoid direct instruction-set-specific SIMD intrinsic calls and architecture-specific implementations in GfxMath.
+- Treat the `vcl2-xa64` dependency as read-only. Changes to that dependency are prohibited.
+- Keep SSE2 and AVX2 as the performance comparison profiles. Inspect generated code for both profiles and verify Arm compatibility through VCL where possible. Record the scope of any Arm verification performed.
+
+### Packed and padded vec3 implementations
+
+Give special consideration to the newer scalar-component vec3 layouts.
+
+```cpp
+using vec3fpc = vec3_packed<float>;
+using vec3dpc = vec3_packed<double>;
+using vec3fpd = vec3_padded<float>;
+using vec3dpd = vec3_padded<double>;
+```
+
+Study how MagnumMath expresses its operations and data access so Clang can generate efficient vectorized code at compile time. Evaluate whether VCL is beneficial for each operation and layout. The packed and padded scalar types may benefit from different implementations.
+
+- Explore layout-specific code paths within the existing functions when they improve compiler optimization and preserve the public API.
+- Compare portable scalar expressions, compiler-generated vectorization, and VCL-based implementations using the actual benchmark workloads.
+- Preserve the distinct storage and alignment contracts of legacy, packed, and padded types. Measure each of the four packed and padded types separately.
+- If layout-specific paths introduce excessive overhead, propose a second function or overload strictly typed for the relevant packed or padded types. Document the proposed signature, the performance rationale, and the implications for callers for review before introducing a public API change.
+
+### Verification and recording results
+
+Keep the original baseline as the reference for tuning. Use the same benchmark methodology, SSE2 and AVX2 profiles, and correctness contracts for each comparison. Measure single-point latency and independent batches wherever applicable, including larger-array workloads where layout and memory traffic matter.
+
+Check numerical robustness on valid inputs near float and double limits, including extreme magnitudes and applicable edge cases. Preserve the function's accuracy guarantees across its supported domain.
+
+After each optimization, check affected precisions, layouts, SIMD widths, workload shapes, and related functions for correctness and performance regressions. Use repeated paired measurements and report any performance regression exceeding the established 3% tie band.
+
+Record the proposed changes, measurements, generated-code findings, and any regressions under `work/`. Keep the benchmark comparison updated as tuning progresses so each change can be evaluated against the original GfxMath and MagnumMath results.
+
+These instructions are for review before tuning begins.
