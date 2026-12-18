@@ -683,11 +683,22 @@ namespace dex
     {
         return a - trunc(a);
     }
+    namespace detail
+    {
+        template <typename T> struct Vec3Remainder
+        {
+            static constexpr bool use = false;
+        };
+    }
+
     /// @brief Return a - N * trunc(a / N), a truncating rather than floor-based remainder.
     /// @pre N is nonzero and intermediate arithmetic remains representable.
     template <typename T> constexpr forcedinline T mod(T a, T N)
     {
-        return a - N * trunc(a / N);
+        if constexpr (detail::Vec3Remainder<T>::use)
+            return detail::Vec3Remainder<T>::mod(a, N);
+        else
+            return a - N * trunc(a / N);
     }
     /// @brief Return floor(i / align) * align with signed integer quotient correction.
     /// @pre align is nonzero and the quotient/product are representable.
@@ -731,10 +742,22 @@ namespace dex
             return ceil(i / align) * align;
         }
     }
+    namespace detail
+    {
+        template <typename T> struct Vec3Blend
+        {
+            template <typename L> static constexpr bool use_lerp = false;
+            static constexpr bool use_mix = false;
+        };
+    }
+
     /// @brief Return a + t * (b - a); interpolation also permits extrapolation outside [0, 1].
     template <typename T, typename L> constexpr forcedinline T lerp(T a, T b, L t) noexcept
     {
-        return a + t * (b - a);
+        if constexpr (detail::Vec3Blend<T>::template use_lerp<L>)
+            return detail::Vec3Blend<T>::lerp(a, b, t);
+        else
+            return a + t * (b - a);
     }
     /// @brief Return cubic smoothstep after mapping t from [a, b] into [0, 1].
     /// @pre a and b differ in every participating lane.
@@ -746,7 +769,10 @@ namespace dex
     /// @brief Linearly blend a and b using mix as the weight of b; the weight is not clamped.
     template <typename T> constexpr forcedinline T mix(T a, T b, T mix) noexcept
     {
-        return b * mix + a * (1.0f - mix);
+        if constexpr (detail::Vec3Blend<T>::use_mix)
+            return detail::Vec3Blend<T>::mix(a, b, mix);
+        else
+            return b * mix + a * (1.0f - mix);
     }
     /// @brief Sum the lanes of a native SIMD value; a scalar input is returned unchanged.
     template <typename T> constexpr forcedinline auto hadd(T v)
@@ -1189,6 +1215,12 @@ namespace dex
 	template <typename T> class ARGB;
 #endif
 
+} // namespace dex
+
+#include "GfxMathDetail.h"
+
+namespace dex
+{
 	/*
 	* ----------------------------------------------------------------
 	* vec2 class
@@ -1239,18 +1271,33 @@ namespace dex
         /// @brief Construct a zero vector in every coordinate and independent lane.
         constexpr vec2() : x(0), y(0) {}
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
-        constexpr vec2(T v) : x(v), y(v) {}
+        constexpr forcedinline vec2(T v) : x(detail::copy_component(v)), y(detail::copy_component(v))
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec2_store_wide_splat(*this);
+        }
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
-        template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true> constexpr vec2(Scalar v) : x(v), y(v) {}
+        template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true> constexpr forcedinline vec2(Scalar v) : x(v), y(v)
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec2_store_wide_splat(*this);
+        }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec2(T x, T y) : x(x), y(y) {}
+        constexpr forcedinline vec2(T x, T y) : x(detail::copy_component(x)), y(detail::copy_component(y)) {}
         /// @brief Copy compatible coordinates, converting scalar precision or broadcasting scalar coordinates when
         /// needed.
         constexpr vec2(const vec2&) = default;
         constexpr vec2(const vec2& v) requires std::is_same_v<T, Scalar> : x(v.x), y(v.y) {}
         template <typename Q = T>
             requires (!std::is_same_v<Q, Scalar>)
-        constexpr vec2(const vec2<Scalar>& v) : x(v.x), y(v.y) {}
+        constexpr vec2(const vec2<Scalar>& v) : x(v.x), y(v.y)
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec2_store_point_broadcast(*this, v);
+        }
         constexpr vec2& operator=(const vec2&) = default;
         /// @brief Construct from the coordinate-array storage wrapper.
         constexpr vec2(const Value& v) : value(v) {}
@@ -1282,7 +1329,11 @@ namespace dex
         /// @pre index is a valid zero-based independent lane index; use zero for a scalar-component vector.
         forcedinline vec2<Scalar> extract(int index) const
         {
-            if constexpr (elements_v<T> > 1)
+            if constexpr (std::is_same_v<T, float4> && (INSTRSET < 5 || (INSTRSET >= 7 && INSTRSET < 9)))
+                return detail::vec2_extract_float4(*this, index);
+            else if constexpr (std::is_same_v<T, float16> && (INSTRSET < 5 || (INSTRSET >= 7 && INSTRSET < 9)))
+                return {detail::vec2_extract_selected_half(x, index), detail::vec2_extract_selected_half(y, index)};
+            else if constexpr (elements_v<T> > 1)
                 return {x.extract(index), y.extract(index)};
             else
                 return *this;
@@ -1337,63 +1388,145 @@ namespace dex
         /// @return A value copy of the updated vector.
         forcedinline vec2 operator+=(const vec2 a) noexcept
         {
-            x += a.x;
-            y += a.y;
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                *this = *this + a;
+            else
+            {
+                x += a.x;
+                y += a.y;
+            }
             return *this;
         }
         /// @brief Subtract corresponding coordinates in place, independently in every SIMD lane.
         /// @return A value copy of the updated vector.
         forcedinline vec2 operator-=(const vec2 a) noexcept
         {
-            x -= a.x;
-            y -= a.y;
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                *this = *this - a;
+            else
+            {
+                x -= a.x;
+                y -= a.y;
+            }
             return *this;
         }
         /// @brief Multiply corresponding coordinates in place, independently in every SIMD lane.
         /// @return A value copy of the updated vector.
         forcedinline vec2 operator*=(const vec2 a) noexcept
         {
-            x *= a.x;
-            y *= a.y;
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                *this = *this * a;
+            else
+            {
+                x *= a.x;
+                y *= a.y;
+            }
             return *this;
         }
         /// @brief Divide corresponding coordinates in place, independently in every SIMD lane.
         /// @return A value copy of the updated vector.
         forcedinline vec2 operator/=(const vec2 a) noexcept
         {
-            x /= a.x;
-            y /= a.y;
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                *this = detail::vec2_wide_divide(*this, a);
+            else
+            {
+                x /= a.x;
+                y /= a.y;
+            }
             return *this;
         }
 
         /// @brief Add corresponding coordinates independently in every SIMD lane.
-        forcedinline vec2 operator+(const vec2 a) const noexcept { return {x + a.x, y + a.y}; }
+        forcedinline vec2 operator+(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_apply(*this, [](auto lhs, auto rhs) { return lhs + rhs; }, a);
+            else
+                return {x + a.x, y + a.y};
+        }
         /// @brief Subtract corresponding coordinates independently in every SIMD lane.
-        forcedinline vec2 operator-(const vec2 a) const noexcept { return {x - a.x, y - a.y}; }
+        forcedinline vec2 operator-(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_apply(*this, [](auto lhs, auto rhs) { return lhs - rhs; }, a);
+            else
+                return {x - a.x, y - a.y};
+        }
         /// @brief Negate every coordinate in every independent lane.
-        forcedinline vec2 operator-() const noexcept { return {-x, -y}; }
+        forcedinline vec2 operator-() const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                return detail::vec2_wide_apply(*this, [](auto value) { return -value; });
+            else
+                return {-x, -y};
+        }
         /// @brief Multiply corresponding coordinates independently in every SIMD lane.
-        forcedinline vec2 operator*(const vec2 a) const noexcept { return {x * a.x, y * a.y}; }
+        forcedinline vec2 operator*(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_apply(*this, [](auto lhs, auto rhs) { return lhs * rhs; }, a);
+            else
+                return {x * a.x, y * a.y};
+        }
         /// @brief Divide corresponding coordinates independently in every SIMD lane.
-        forcedinline vec2 operator/(const vec2 a) const noexcept { return {x / a.x, y / a.y}; }
+        forcedinline vec2 operator/(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+                return detail::vec2_wide_divide(*this, a);
+            else
+                return {x / a.x, y / a.y};
+        }
 
         /// @brief Return numeric one where each coordinate is equal to its counterpart, otherwise zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
         forcedinline vec2 operator==(const vec2 a) const noexcept { return {select(x == a.x, T(1), T(0)), select(y == a.y, T(1), T(0))}; }
         /// @brief Return numeric one where each coordinate is greater than its counterpart, otherwise zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
-        forcedinline vec2 operator>(const vec2 a) const noexcept { return {select(x > a.x, T(1), T(0)), select(y > a.y, T(1), T(0))}; }
+        forcedinline vec2 operator>(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs > rhs; });
+            else if constexpr (std::is_same_v<T, float>)
+                return detail::vec2_scalar_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs > rhs; });
+            else
+                return {select(x > a.x, T(1), T(0)), select(y > a.y, T(1), T(0))};
+        }
         /// @brief Return numeric one where each coordinate is greater than or equal to its counterpart, otherwise
         /// zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
-        forcedinline vec2 operator>=(const vec2 a) const noexcept { return {select(x >= a.x, T(1), T(0)), select(y >= a.y, T(1), T(0))}; }
+        forcedinline vec2 operator>=(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs >= rhs; });
+            else if constexpr (std::is_same_v<T, float>)
+                return detail::vec2_scalar_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs >= rhs; });
+            else
+                return {select(x >= a.x, T(1), T(0)), select(y >= a.y, T(1), T(0))};
+        }
         /// @brief Return numeric one where each coordinate is less than its counterpart, otherwise zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
-        forcedinline vec2 operator<(const vec2 a) const noexcept { return {select(x < a.x, T(1), T(0)), select(y < a.y, T(1), T(0))}; }
+        forcedinline vec2 operator<(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs < rhs; });
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec2_scalar_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs < rhs; });
+            else
+                return {select(x < a.x, T(1), T(0)), select(y < a.y, T(1), T(0))};
+        }
         /// @brief Return numeric one where each coordinate is less than or equal to its counterpart, otherwise
         /// zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
-        forcedinline vec2 operator<=(const vec2 a) const noexcept { return {select(x <= a.x, T(1), T(0)), select(y <= a.y, T(1), T(0))}; }
+        forcedinline vec2 operator<=(const vec2 a) const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+                return detail::vec2_wide_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs <= rhs; });
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec2_scalar_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs <= rhs; });
+            else
+                return {select(x <= a.x, T(1), T(0)), select(y <= a.y, T(1), T(0))};
+        }
 
         /// @brief Test whether all coordinates are equal to their counterparts.
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
@@ -1416,7 +1549,13 @@ namespace dex
         /// @brief Multiply all spatial coordinates separately within each independent lane.
         forcedinline T prod() const noexcept { return x * y; }
         /// @brief Compute the coordinate dot product separately within each independent lane.
-        forcedinline T dot(vec2 a) const noexcept { return x * a.x + y * a.y; }
+        forcedinline T dot(vec2 a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && (std::is_same_v<T, float> || std::is_same_v<T, double>))
+                return detail::vec2_scalar_dot(*this, a);
+            else
+                return x * a.x + y * a.y;
+        }
         /// @brief Return the Euclidean norm separately within each independent lane.
         forcedinline T length() const noexcept { return sqrt(lengthSquared()); }
         /// @brief Return the squared coordinate norm separately within each independent lane.
@@ -1425,16 +1564,26 @@ namespace dex
         /// zero.
         forcedinline vec2& normalize() noexcept
         {
-            auto l = 1 / (length() + Epsilon<Scalar>);
-            *this *= l;
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, double2>)
+                *this = detail::vec2_normalized_scalar_array(*this);
+            else
+            {
+                auto l = 1 / (length() + Epsilon<Scalar>);
+                *this *= l;
+            }
             return *this;
         }
         /// @brief Return a copy divided by length plus scalar epsilon; nonzero results are slightly shorter than
         /// unit length.
         forcedinline vec2 normalized() const noexcept
         {
-            auto l = 1 / (length() + Epsilon<Scalar>);
-            return *this * l;
+            if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, double2>)
+                return detail::vec2_normalized_scalar_array(*this);
+            else
+            {
+                auto l = 1 / (length() + Epsilon<Scalar>);
+                return *this * l;
+            }
         }
         /// @brief Scale all coordinates if their largest value exceeds lim; this does not limit absolute values or
         /// Euclidean length.
@@ -1469,19 +1618,31 @@ namespace dex
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
     forcedinline vec2<T> xy() const noexcept { return { x, y }; }
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> uu() const noexcept { return { x, x }; }
+        forcedinline vec2<T> uu() const noexcept { return xx(); }
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec2<T> xx() const noexcept { return { x, x }; }
+        forcedinline vec2<T> xx() const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>) return vec2<T>(x);
+            else return {x, x};
+        }
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
         forcedinline vec2<T> uv() const noexcept { return { x, y }; }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yx() const noexcept { return { y, x }; }
+        forcedinline vec2<T> yx() const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>) return detail::vec2_wide_swap(*this);
+            else return {y, x};
+        }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> vu() const noexcept { return { y, x }; }
+        forcedinline vec2<T> vu() const noexcept { return yx(); }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yy() const noexcept { return { y, y }; }
+        forcedinline vec2<T> yy() const noexcept
+        {
+            if constexpr (detail::vec2_native_wide_pair_v<T>) return vec2<T>(y);
+            else return {y, y};
+        }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> vv() const noexcept { return { y, y }; }
+        forcedinline vec2<T> vv() const noexcept { return yy(); }
 
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
@@ -1496,25 +1657,33 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0> forcedinline void set(T a0) noexcept
         {
-            assert(A0 < size());
-            value._[A0] = a0;
+            assert(A0 >= 0 && A0 < size());
+            value._[A0] = detail::copy_component(a0);
         }
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1> forcedinline vec2<T> get() const noexcept
         {
-            assert(max(A0, A1) < size());
-            return {value._[A0], value._[A1]};
+            assert(A0 >= 0 && A1 >= 0 && max(A0, A1) < size());
+            if constexpr (detail::vec2_native_wide_pair_v<T>)
+            {
+                if constexpr (A0 == 0 && A1 == 0) return xx();
+                else if constexpr (A0 == 1 && A1 == 1) return yy();
+                else if constexpr (A0 == 1) return yx();
+                else return xy();
+            }
+            else
+                return {value._[A0], value._[A1]};
         }
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
         /// later arguments.
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1> forcedinline void set(T a0, T a1) noexcept
         {
-            assert(max(A0, A1) < size());
-            value._[A0] = a0;
-            value._[A1] = a1;
+            assert(A0 >= 0 && A1 >= 0 && max(A0, A1) < size());
+            value._[A0] = detail::copy_component(a0);
+            value._[A1] = detail::copy_component(a1);
         }
 
         /// @brief Return the scalar/VCL floating element-type code for this coordinate type.
@@ -1600,17 +1769,39 @@ namespace dex
         /// @brief Construct a zero vector in every coordinate and independent lane.
         constexpr vec3() : vec3(T(Scalar(0))) {}
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
-        constexpr vec3(T v) : vec3(v, v, v) {}
+        constexpr forcedinline vec3(T v) : vec3(v, v, v)
+        {
+            if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4>)
+                if (!std::is_constant_evaluated())
+                    detail::vec3_store_pair(*this, v, v, v);
+        }
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
         template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true>
-        constexpr vec3(Scalar v) : vec3(T(v)) {}
+        constexpr forcedinline vec3(Scalar v) : vec3(T(v))
+        {
+            if constexpr (detail::vec3_native_narrow_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec3_store_point_broadcast(*this, v, v, v);
+        }
         /// @brief Assemble coordinates in argument order.
-        constexpr vec3(T x, T y, T z) : Storage{x, y, z} {}
+        constexpr forcedinline vec3(T x, T y, T z)
+            : Storage{detail::copy_component(x), detail::copy_component(y), detail::copy_component(z)} {}
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec3(T x, const vec2<T> v2) : vec3(x, v2.x, v2.y) {}
+        constexpr forcedinline vec3(T x, const vec2<T> v2) : vec3(x, v2.x, v2.y)
+        {
+            if constexpr (Layout == vec3_layout::padded && INSTRSET < 5)
+                if (!std::is_constant_evaluated())
+                    detail::vec3_store_padded_result(*this, x, v2.x, v2.y);
+        }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec3(const vec2<T> v2, T z = {}) : vec3(v2.x, v2.y, z) {}
+        constexpr forcedinline vec3(const vec2<T> v2, T z = {}) : vec3(v2.x, v2.y, z)
+        {
+            if constexpr (Layout == vec3_layout::padded &&
+                          (INSTRSET < 5 || (INSTRSET >= 8 && std::is_same_v<T, double>)))
+                if (!std::is_constant_evaluated())
+                    detail::vec3_store_padded_result(*this, v2.x, v2.y, z);
+        }
 #endif
         constexpr vec3(const vec3&) = default;
         constexpr vec3(const vec3& v) requires (Layout == vec3_layout::legacy && std::is_same_v<T, Scalar>)
@@ -1622,16 +1813,46 @@ namespace dex
             requires ((Layout != Other && std::is_same_v<T, U>) ||
                       (!std::is_same_v<T, U> && (std::is_same_v<Scalar, U> ||
                           (std::is_floating_point_v<T> && std::is_floating_point_v<U>))))
-        constexpr vec3(const vec3<U, Other>& v) : vec3(T(v.x), T(v.y), T(v.z)) {}
+        constexpr forcedinline vec3(const vec3<U, Other>& v) : vec3(T(v.x), T(v.y), T(v.z))
+        {
+            if (!std::is_constant_evaluated())
+            {
+                if constexpr (detail::vec3_native_narrow_v<T> && std::is_same_v<U, Scalar>)
+                    detail::vec3_store_point_broadcast(*this, v.x, v.y, v.z);
+                else if constexpr (Layout == vec3_layout::padded)
+                {
+                    if constexpr (std::is_same_v<T, U> && INSTRSET < 5)
+                        detail::vec3_store_padded_result(*this, v.x, v.y, v.z);
+                    else if constexpr (!std::is_same_v<T, U> &&
+                        (INSTRSET < 5 || (INSTRSET >= 8 &&
+                        (std::is_same_v<T, double> || Other == vec3_layout::legacy))))
+                        detail::vec3_store_padded_conversion(*this, v);
+                }
+            }
+        }
 #if defined(GFXMATH_VEC4) || defined(GFXMATH_ALL)
         /// @brief Copy the leading 3 coordinates of a compatible spatial vector.
-        constexpr vec3(const vec4<Scalar>& v) : vec3(T(v.x), T(v.y), T(v.z)) {}
+        constexpr forcedinline vec3(const vec4<Scalar>& v) : vec3(T(v.x), T(v.y), T(v.z))
+        {
+            if (!std::is_constant_evaluated())
+            {
+                if constexpr (detail::vec3_native_narrow_v<T>)
+                    detail::vec3_store_point_broadcast(*this, v.x, v.y, v.z);
+                else if constexpr (Layout == vec3_layout::padded && INSTRSET < 5)
+                    detail::vec3_store_padded_result(*this, v.x, v.y, v.z);
+            }
+        }
         /// @brief Copy the leading 3 coordinates of a compatible spatial vector.
         template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true>
-        constexpr vec3(const vec4<T>& v) : vec3(v.x, v.y, v.z) {}
+        constexpr forcedinline vec3(const vec4<T>& v) : vec3(v.x, v.y, v.z) {}
 #endif
         /// @brief Construct from the coordinate-array storage wrapper.
-        constexpr vec3(const Value& v) : vec3(v._[0], v._[1], v._[2]) {}
+        constexpr forcedinline vec3(const Value& v) : vec3(v._[0], v._[1], v._[2])
+        {
+            if constexpr (Layout == vec3_layout::padded && INSTRSET < 5)
+                if (!std::is_constant_evaluated())
+                    detail::vec3_store_padded_result(*this, v._[0], v._[1], v._[2]);
+        }
 
         /// @brief Replace one independent spatial SIMD lane; scalar-component vectors replace the whole value.
         /// @pre index is a valid zero-based independent lane index; use zero for a scalar-component vector.
@@ -1710,49 +1931,107 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec3& operator+=(const vec3& a) noexcept
         {
-            x += a.x;
-            y += a.y;
-            z += a.z;
+            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+                detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs + rhs; });
+            else
+            {
+                x += a.x;
+                y += a.y;
+                z += a.z;
+            }
             return *this;
         }
         /// @brief Subtract corresponding coordinates in place, independently in every SIMD lane.
         /// @return A reference to the updated vector.
         forcedinline vec3& operator-=(const vec3& a) noexcept
         {
-            x -= a.x;
-            y -= a.y;
-            z -= a.z;
+            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+                detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs - rhs; });
+            else
+            {
+                x -= a.x;
+                y -= a.y;
+                z -= a.z;
+            }
             return *this;
         }
         /// @brief Multiply corresponding coordinates in place, independently in every SIMD lane.
         /// @return A reference to the updated vector.
         forcedinline vec3& operator*=(const vec3& a) noexcept
         {
-            x *= a.x;
-            y *= a.y;
-            z *= a.z;
+            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+                detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs * rhs; });
+            else
+            {
+                x *= a.x;
+                y *= a.y;
+                z *= a.z;
+            }
             return *this;
         }
         /// @brief Divide corresponding coordinates in place, independently in every SIMD lane.
         /// @return A reference to the updated vector.
         forcedinline vec3& operator/=(const vec3& a) noexcept
         {
-            x /= a.x;
-            y /= a.y;
-            z /= a.z;
+            if constexpr (detail::vec3_flat_divide_v<T>)
+                *this = detail::vec3_flat_divide(*this, a);
+            else if constexpr (detail::vec3_native_narrow_v<T>)
+                *this = detail::vec3_wide_divide(*this, a);
+            else if constexpr (INSTRSET >= 8 && Layout == vec3_layout::legacy && std::is_same_v<T, double>)
+                *this = detail::vec3_spatial_divide(*this, a);
+            else
+            {
+                x /= a.x;
+                y /= a.y;
+                z /= a.z;
+            }
             return *this;
         }
 
         /// @brief Add corresponding coordinates independently in every SIMD lane.
-        forcedinline vec3 operator+(const vec3& a) const noexcept { return {x + a.x, y + a.y, z + a.z}; }
+        forcedinline vec3 operator+(const vec3& a) const noexcept
+        {
+            if constexpr (detail::vec3_arithmetic_v<T, Layout>)
+                return detail::vec3_arithmetic(*this, a, [](auto lhs, auto rhs) { return lhs + rhs; });
+            else
+                return {x + a.x, y + a.y, z + a.z};
+        }
         /// @brief Subtract corresponding coordinates independently in every SIMD lane.
-        forcedinline vec3 operator-(const vec3& a) const noexcept { return {x - a.x, y - a.y, z - a.z}; }
+        forcedinline vec3 operator-(const vec3& a) const noexcept
+        {
+            if constexpr (detail::vec3_arithmetic_v<T, Layout>)
+                return detail::vec3_arithmetic(*this, a, [](auto lhs, auto rhs) { return lhs - rhs; });
+            else
+                return {x - a.x, y - a.y, z - a.z};
+        }
         /// @brief Negate every coordinate in every independent lane.
-        forcedinline vec3 operator-() const noexcept { return {-x, -y, -z}; }
+        forcedinline vec3 operator-() const noexcept
+        {
+            if constexpr ((INSTRSET >= 8 && std::is_same_v<T, float4>) || detail::vec3_spatial_reduction_v<T, Layout>)
+                return detail::vec3_arithmetic_unary<false>(*this);
+            else
+                return {-x, -y, -z};
+        }
         /// @brief Multiply corresponding coordinates independently in every SIMD lane.
-        forcedinline vec3 operator*(const vec3& a) const noexcept { return {x * a.x, y * a.y, z * a.z}; }
+        forcedinline vec3 operator*(const vec3& a) const noexcept
+        {
+            if constexpr (detail::vec3_arithmetic_v<T, Layout>)
+                return detail::vec3_arithmetic(*this, a, [](auto lhs, auto rhs) { return lhs * rhs; });
+            else
+                return {x * a.x, y * a.y, z * a.z};
+        }
         /// @brief Divide corresponding coordinates independently in every SIMD lane.
-        forcedinline vec3 operator/(const vec3& a) const noexcept { return {x / a.x, y / a.y, z / a.z}; }
+        forcedinline vec3 operator/(const vec3& a) const noexcept
+        {
+            if constexpr (detail::vec3_flat_divide_v<T>)
+                return detail::vec3_flat_divide(*this, a);
+            else if constexpr (detail::vec3_native_narrow_v<T>)
+                return detail::vec3_wide_divide(*this, a);
+            else if constexpr (detail::vec3_spatial_divide_v<T, Layout>)
+                return detail::vec3_spatial_divide(*this, a);
+            else
+                return {x / a.x, y / a.y, z / a.z};
+        }
 
         /// @brief Return numeric one where each coordinate is equal to its counterpart, otherwise zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
@@ -1771,27 +2050,39 @@ namespace dex
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
         forcedinline vec3 operator>(const vec3& a) const noexcept
         {
-            return {select(x > a.x, T(1), T(0)), select(y > a.y, T(1), T(0)), select(z > a.z, T(1), T(0))};
+            if constexpr (detail::vec3_numeric_compare_v<T, Layout>)
+                return detail::vec3_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs > rhs; });
+            else
+                return {select(x > a.x, T(1), T(0)), select(y > a.y, T(1), T(0)), select(z > a.z, T(1), T(0))};
         }
         /// @brief Return numeric one where each coordinate is greater than or equal to its counterpart, otherwise
         /// zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
         forcedinline vec3 operator>=(const vec3& a) const noexcept
         {
-            return {select(x >= a.x, T(1), T(0)), select(y >= a.y, T(1), T(0)), select(z >= a.z, T(1), T(0))};
+            if constexpr (detail::vec3_numeric_compare_v<T, Layout>)
+                return detail::vec3_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs >= rhs; });
+            else
+                return {select(x >= a.x, T(1), T(0)), select(y >= a.y, T(1), T(0)), select(z >= a.z, T(1), T(0))};
         }
         /// @brief Return numeric one where each coordinate is less than its counterpart, otherwise zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
         forcedinline vec3 operator<(const vec3& a) const noexcept
         {
-            return {select(x < a.x, T(1), T(0)), select(y < a.y, T(1), T(0)), select(z < a.z, T(1), T(0))};
+            if constexpr (detail::vec3_numeric_compare_v<T, Layout>)
+                return detail::vec3_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs < rhs; });
+            else
+                return {select(x < a.x, T(1), T(0)), select(y < a.y, T(1), T(0)), select(z < a.z, T(1), T(0))};
         }
         /// @brief Return numeric one where each coordinate is less than or equal to its counterpart, otherwise
         /// zero.
         /// @return A spatial zero/one vector per independent lane, not a Boolean mask.
         forcedinline vec3 operator<=(const vec3& a) const noexcept
         {
-            return {select(x <= a.x, T(1), T(0)), select(y <= a.y, T(1), T(0)), select(z <= a.z, T(1), T(0))};
+            if constexpr (detail::vec3_numeric_compare_v<T, Layout>)
+                return detail::vec3_numeric_compare(*this, a, [](auto lhs, auto rhs) { return lhs <= rhs; });
+            else
+                return {select(x <= a.x, T(1), T(0)), select(y <= a.y, T(1), T(0)), select(z <= a.z, T(1), T(0))};
         }
 
         /// @brief Test whether all coordinates are equal to their counterparts.
@@ -1799,44 +2090,130 @@ namespace dex
         forcedinline BoolType<T> equals(const vec3& a) const noexcept { return x == a.x && y == a.y && z == a.z; }
         /// @brief Test whether all coordinates are greater than their counterparts.
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
-        forcedinline BoolType<T> greaterThan(const vec3& a) const noexcept { return x > a.x && y > a.y && z > a.z; }
+        forcedinline BoolType<T> greaterThan(const vec3& a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec3_packed_predicate(*this, a, [](auto lhs,auto rhs) { return lhs > rhs; });
+            else
+                return x > a.x && y > a.y && z > a.z;
+        }
         /// @brief Test whether all coordinates are greater than or equal to their counterparts.
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
-        forcedinline BoolType<T> greaterThanOrEquals(const vec3& a) const noexcept { return x >= a.x && y >= a.y && z >= a.z; }
+        forcedinline BoolType<T> greaterThanOrEquals(const vec3& a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec3_packed_predicate(*this, a, [](auto lhs,auto rhs) { return lhs >= rhs; });
+            else if constexpr ((INSTRSET < 5 && std::is_same_v<T, double>) ||
+                               (INSTRSET >= 8 && Layout == vec3_layout::packed && std::is_same_v<T, float>))
+                return (x >= a.x) & (y >= a.y) & (z >= a.z);
+            else
+                return x >= a.x && y >= a.y && z >= a.z;
+        }
         /// @brief Test whether all coordinates are less than their counterparts.
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
-        forcedinline BoolType<T> lessThan(const vec3& a) const noexcept { return x < a.x && y < a.y && z < a.z; }
+        forcedinline BoolType<T> lessThan(const vec3& a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec3_packed_predicate(*this, a, [](auto lhs,auto rhs) { return lhs < rhs; });
+            else if constexpr (INSTRSET >= 8 && Layout == vec3_layout::packed && std::is_same_v<T, float>)
+                return (x < a.x) & (y < a.y) & (z < a.z);
+            else
+                return x < a.x && y < a.y && z < a.z;
+        }
         /// @brief Test whether all coordinates are less than or equal to their counterparts.
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
-        forcedinline BoolType<T> lessThanOrEquals(const vec3& a) const noexcept { return x <= a.x && y <= a.y && z <= a.z; }
+        forcedinline BoolType<T> lessThanOrEquals(const vec3& a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                return detail::vec3_packed_predicate(*this, a, [](auto lhs,auto rhs) { return lhs <= rhs; });
+            else if constexpr (INSTRSET >= 8 && Layout == vec3_layout::packed && std::is_same_v<T, float>)
+                return (x <= a.x) & (y <= a.y) & (z <= a.z);
+            else
+                return x <= a.x && y <= a.y && z <= a.z;
+        }
 
         /// @brief Compute the coordinate dot product separately within each independent lane.
-        forcedinline T dot(const vec3& a) const noexcept { return x * a.x + y * a.y + z * a.z; }
+        forcedinline T dot(const vec3& a) const noexcept
+        {
+            if constexpr (detail::vec3_scalar_dot_v<T, Layout>)
+                return detail::vec3_scalar_dot(*this, a);
+            else
+                return x * a.x + y * a.y + z * a.z;
+        }
         /// @brief Compute the XYZ cross product separately within each independent lane.
-        forcedinline vec3 cross(const vec3& a) const noexcept { return {y * a.z - z * a.y, z * a.x - x * a.z, x * a.y - y * a.x}; }
+        forcedinline vec3 cross(const vec3& a) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, float>)
+                return detail::vec3_paired_cross(*this, a);
+            else
+                return {y * a.z - z * a.y, z * a.x - x * a.z, x * a.y - y * a.x};
+        }
 
         /// @brief Sum all spatial coordinates separately within each independent lane.
-        forcedinline T sum() const noexcept { return x + y + z; }
+        forcedinline T sum() const noexcept
+        {
+            if constexpr (detail::vec3_spatial_reduction_v<T, Layout>)
+                return detail::vec3_spatial_reduction(*this, [](auto lhs, auto rhs) { return lhs + rhs; });
+            else
+                return x + y + z;
+        }
         /// @brief Multiply all spatial coordinates separately within each independent lane.
-        forcedinline T prod() const noexcept { return x * y * z; }
+        forcedinline T prod() const noexcept
+        {
+            if constexpr (detail::vec3_spatial_reduction_v<T, Layout>)
+                return detail::vec3_spatial_reduction(*this, [](auto lhs, auto rhs) { return lhs * rhs; });
+            else
+                return x * y * z;
+        }
         /// @brief Return the Euclidean norm separately within each independent lane.
         forcedinline T length() const noexcept { return sqrt(lengthSquared()); }
         /// @brief Return the squared coordinate norm separately within each independent lane.
         forcedinline T lengthSquared() const noexcept { return x * x + y * y + z * z; }
         /// @brief Return the norm of the coordinate difference to v, separately in every independent lane.
-        forcedinline T distance(const vec3 v) const noexcept { return (*this - v).length(); }
+        forcedinline T distance(const vec3 v) const noexcept
+        {
+            if constexpr (std::is_floating_point_v<T> && detail::vec3_arithmetic_v<T, Layout>)
+                return vec3(x - v.x, y - v.y, z - v.z).length();
+            else
+                return (*this - v).length();
+        }
         /// @brief Return the squared norm of the coordinate difference to v, separately in every independent lane.
-        forcedinline T distanceSquared(const vec3 v) const noexcept { return (*this - v).lengthSquared(); }
+        forcedinline T distanceSquared(const vec3 v) const noexcept
+        {
+            if constexpr (std::is_same_v<T, double> &&
+                          (Layout == vec3_layout::padded || (INSTRSET < 5 && Layout == vec3_layout::packed)))
+                return detail::vec3_scalar_distance_squared(*this, v);
+            else
+                return (*this - v).lengthSquared();
+        }
         /// @brief Divide in place by length plus scalar epsilon; return this vector by reference. Zero remains
         /// zero.
         forcedinline vec3& normalize() noexcept
         {
-            *this /= (length() + Epsilon<Scalar>);
+            if constexpr (detail::vec3_native_wide_double_v<T>)
+                *this = detail::vec3_flat_normalized<false>(*this);
+            else if constexpr (detail::vec3_spatial_divide_v<T, Layout>)
+            {
+                const T denominator = length() + Epsilon<Scalar>;
+                x /= denominator;
+                y /= denominator;
+                z /= denominator;
+            }
+            else
+                *this /= (length() + Epsilon<Scalar>);
             return *this;
         }
         /// @brief Return a copy divided by length plus scalar epsilon; nonzero results are slightly shorter than
         /// unit length.
-        forcedinline vec3 normalized() const noexcept { return *this / (length() + Epsilon<Scalar>); }
+        forcedinline vec3 normalized() const noexcept
+        {
+            if constexpr (detail::vec3_native_wide_double_v<T>)
+                return detail::vec3_flat_normalized<false>(*this);
+            else if constexpr (detail::vec3_spatial_divide_v<T, Layout>)
+                return detail::vec3_normalized_scalar_result(*this, length() + Epsilon<Scalar>);
+            else
+                return *this / (length() + Epsilon<Scalar>);
+        }
         /// @brief Normalize in place using the actual length, replacing only zero length with epsilon; return this
         /// vector by reference.
         forcedinline vec3& normalizex() noexcept
@@ -1849,8 +2226,17 @@ namespace dex
         /// @brief Return a normalized copy using the actual length, replacing only zero length with epsilon.
         forcedinline vec3 normalizedx() const noexcept
         {
-            auto len = length();
-            return *this / select(len == T(0), T(Epsilon<Scalar>), len);
+            if constexpr (detail::vec3_native_wide_double_v<T>)
+                return detail::vec3_flat_normalized<true>(*this);
+            else
+            {
+                auto len = length();
+                const T denominator = select(len == T(0), T(Epsilon<Scalar>), len);
+                if constexpr (detail::vec3_spatial_divide_v<T, Layout>)
+                    return detail::vec3_normalized_scalar_result(*this, denominator);
+                else
+                    return *this / denominator;
+            }
         }
         /// @brief Scale all coordinates if their largest value exceeds lim; this does not limit absolute values or
         /// Euclidean length.
@@ -1907,223 +2293,223 @@ namespace dex
 
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xx() const noexcept { return { x, x }; }
+		forcedinline vec2<T> xx() const noexcept { return get<0, 0>(); }
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rr() const noexcept { return { x, x }; }
+        forcedinline vec2<T> rr() const noexcept { return get<0, 0>(); }
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> uu() const noexcept { return { x, x }; }
+        forcedinline vec2<T> uu() const noexcept { return get<0, 0>(); }
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xy() const noexcept { return { x, y }; }
+		forcedinline vec2<T> xy() const noexcept { return get<0, 1>(); }
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rg() const noexcept { return { x, y }; }
+        forcedinline vec2<T> rg() const noexcept { return get<0, 1>(); }
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> uv() const noexcept { return { x, y }; }
+        forcedinline vec2<T> uv() const noexcept { return get<0, 1>(); }
         /// @brief Return the (x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xz() const noexcept { return { x, z }; }
+		forcedinline vec2<T> xz() const noexcept { return get<0, 2>(); }
         /// @brief Return the (x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rb() const noexcept { return { x, z }; }
+        forcedinline vec2<T> rb() const noexcept { return get<0, 2>(); }
         /// @brief Return the (x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> uw() const noexcept { return { x, z }; }
+        forcedinline vec2<T> uw() const noexcept { return get<0, 2>(); }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yx() const noexcept { return { y, x }; }
+		forcedinline vec2<T> yx() const noexcept { return get<1, 0>(); }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gr() const noexcept { return { y, x }; }
+        forcedinline vec2<T> gr() const noexcept { return get<1, 0>(); }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> vu() const noexcept { return { y, x }; }
+        forcedinline vec2<T> vu() const noexcept { return get<1, 0>(); }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yy() const noexcept { return { y, y }; }
+		forcedinline vec2<T> yy() const noexcept { return get<1, 1>(); }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gg() const noexcept { return { y, y }; }
+        forcedinline vec2<T> gg() const noexcept { return get<1, 1>(); }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> vv() const noexcept { return { y, y }; }
+        forcedinline vec2<T> vv() const noexcept { return get<1, 1>(); }
         /// @brief Return the (y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yz() const noexcept { return { y, z }; }
+		forcedinline vec2<T> yz() const noexcept { return get<1, 2>(); }
         /// @brief Return the (y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gb() const noexcept { return { y, z }; }
+        forcedinline vec2<T> gb() const noexcept { return get<1, 2>(); }
         /// @brief Return the (y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> vw() const noexcept { return { y, z }; }
+        forcedinline vec2<T> vw() const noexcept { return get<1, 2>(); }
         /// @brief Return the (z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zx() const noexcept { return { z, x }; }
+		forcedinline vec2<T> zx() const noexcept { return get<2, 0>(); }
         /// @brief Return the (z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> br() const noexcept { return { z, x }; }
+        forcedinline vec2<T> br() const noexcept { return get<2, 0>(); }
         /// @brief Return the (z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> wu() const noexcept { return { z, x }; }
+        forcedinline vec2<T> wu() const noexcept { return get<2, 0>(); }
         /// @brief Return the (z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zy() const noexcept { return { z, y }; }
+		forcedinline vec2<T> zy() const noexcept { return get<2, 1>(); }
         /// @brief Return the (z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> bg() const noexcept { return { z, y }; }
+        forcedinline vec2<T> bg() const noexcept { return get<2, 1>(); }
         /// @brief Return the (z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> wv() const noexcept { return { z, y }; }
+        forcedinline vec2<T> wv() const noexcept { return get<2, 1>(); }
         /// @brief Return the (z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zz() const noexcept { return { z, z }; }
+		forcedinline vec2<T> zz() const noexcept { return get<2, 2>(); }
         /// @brief Return the (z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> bb() const noexcept { return { z, z }; }
+        forcedinline vec2<T> bb() const noexcept { return get<2, 2>(); }
         /// @brief Return the (z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ww() const noexcept { return { z, z }; }
+        forcedinline vec2<T> ww() const noexcept { return get<2, 2>(); }
 #endif
 
         /// @brief Return the (x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xxx() const noexcept { return { x, x, x }; }
+		forcedinline vec3 xxx() const noexcept { return get<0, 0, 0>(); }
         /// @brief Return the (x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rrr() const noexcept { return { x, x, x }; }
+        forcedinline vec3 rrr() const noexcept { return get<0, 0, 0>(); }
         /// @brief Return the (x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uuu() const noexcept { return { x, x, x }; }
+        forcedinline vec3 uuu() const noexcept { return get<0, 0, 0>(); }
         /// @brief Return the (x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xxy() const noexcept { return { x, x, y }; }
+		forcedinline vec3 xxy() const noexcept { return get<0, 0, 1>(); }
         /// @brief Return the (x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rrg() const noexcept { return { x, x, y }; }
+        forcedinline vec3 rrg() const noexcept { return get<0, 0, 1>(); }
         /// @brief Return the (x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uuv() const noexcept { return { x, x, y }; }
+        forcedinline vec3 uuv() const noexcept { return get<0, 0, 1>(); }
         /// @brief Return the (x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xxz() const noexcept { return { x, x, z }; }
+		forcedinline vec3 xxz() const noexcept { return get<0, 0, 2>(); }
         /// @brief Return the (x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rrb() const noexcept { return { x, x, z }; }
+        forcedinline vec3 rrb() const noexcept { return get<0, 0, 2>(); }
         /// @brief Return the (x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uuw() const noexcept { return { x, x, z }; }
+        forcedinline vec3 uuw() const noexcept { return get<0, 0, 2>(); }
         /// @brief Return the (x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xyx() const noexcept { return { x, y, x }; }
+		forcedinline vec3 xyx() const noexcept { return get<0, 1, 0>(); }
         /// @brief Return the (x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rgr() const noexcept { return { x, y, x }; }
+        forcedinline vec3 rgr() const noexcept { return get<0, 1, 0>(); }
         /// @brief Return the (x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uvu() const noexcept { return { x, y, x }; }
+        forcedinline vec3 uvu() const noexcept { return get<0, 1, 0>(); }
         /// @brief Return the (x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xyy() const noexcept { return { x, y, y }; }
+		forcedinline vec3 xyy() const noexcept { return get<0, 1, 1>(); }
         /// @brief Return the (x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rgg() const noexcept { return { x, y, y }; }
+        forcedinline vec3 rgg() const noexcept { return get<0, 1, 1>(); }
         /// @brief Return the (x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uvv() const noexcept { return { x, y, y }; }
+        forcedinline vec3 uvv() const noexcept { return get<0, 1, 1>(); }
         /// @brief Return the (x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xyz() const noexcept { return { x, y, z }; }
+		forcedinline vec3 xyz() const noexcept { return get<0, 1, 2>(); }
         /// @brief Return the (x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rgb() const noexcept { return { x, y, z }; }
+        forcedinline vec3 rgb() const noexcept { return get<0, 1, 2>(); }
         /// @brief Return the (x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uvw() const noexcept { return { x, y, z }; }
+        forcedinline vec3 uvw() const noexcept { return get<0, 1, 2>(); }
         /// @brief Return the (x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xzx() const noexcept { return { x, z, x }; }
+		forcedinline vec3 xzx() const noexcept { return get<0, 2, 0>(); }
         /// @brief Return the (x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rbr() const noexcept { return { x, z, x }; }
+        forcedinline vec3 rbr() const noexcept { return get<0, 2, 0>(); }
         /// @brief Return the (x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uwu() const noexcept { return { x, z, x }; }
+        forcedinline vec3 uwu() const noexcept { return get<0, 2, 0>(); }
         /// @brief Return the (x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 xzy() const noexcept { return { x, z, y }; }
+		forcedinline vec3 xzy() const noexcept { return get<0, 2, 1>(); }
         /// @brief Return the (x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rbg() const noexcept { return { x, z, y }; }
+        forcedinline vec3 rbg() const noexcept { return get<0, 2, 1>(); }
         /// @brief Return the (x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uwv() const noexcept { return { x, z, y }; }
+        forcedinline vec3 uwv() const noexcept { return get<0, 2, 1>(); }
         /// @brief Return the (x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3 xzz() const noexcept { return { x, z, z }; }
+    forcedinline vec3 xzz() const noexcept { return get<0, 2, 2>(); }
         /// @brief Return the (x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 rbb() const noexcept { return { x, z, z }; }
+        forcedinline vec3 rbb() const noexcept { return get<0, 2, 2>(); }
         /// @brief Return the (x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 uww() const noexcept { return { x, z, z }; }
+        forcedinline vec3 uww() const noexcept { return get<0, 2, 2>(); }
         /// @brief Return the (y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yxx() const noexcept { return { y, x, x }; }
+		forcedinline vec3 yxx() const noexcept { return get<1, 0, 0>(); }
         /// @brief Return the (y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 grr() const noexcept { return { y, x, x }; }
+        forcedinline vec3 grr() const noexcept { return get<1, 0, 0>(); }
         /// @brief Return the (y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vuu() const noexcept { return { y, x, x }; }
+        forcedinline vec3 vuu() const noexcept { return get<1, 0, 0>(); }
         /// @brief Return the (y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yxy() const noexcept { return { y, x, y }; }
+		forcedinline vec3 yxy() const noexcept { return get<1, 0, 1>(); }
         /// @brief Return the (y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 grg() const noexcept { return { y, x, y }; }
+        forcedinline vec3 grg() const noexcept { return get<1, 0, 1>(); }
         /// @brief Return the (y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vuv() const noexcept { return { y, x, y }; }
+        forcedinline vec3 vuv() const noexcept { return get<1, 0, 1>(); }
         /// @brief Return the (y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yxz() const noexcept { return { y, x, z }; }
+		forcedinline vec3 yxz() const noexcept { return get<1, 0, 2>(); }
         /// @brief Return the (y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 grb() const noexcept { return { y, x, z }; }
+        forcedinline vec3 grb() const noexcept { return get<1, 0, 2>(); }
         /// @brief Return the (y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vuw() const noexcept { return { y, x, z }; }
+        forcedinline vec3 vuw() const noexcept { return get<1, 0, 2>(); }
         /// @brief Return the (y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yyx() const noexcept { return { y, y, x }; }
+		forcedinline vec3 yyx() const noexcept { return get<1, 1, 0>(); }
         /// @brief Return the (y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 ggr() const noexcept { return { y, y, x }; }
+        forcedinline vec3 ggr() const noexcept { return get<1, 1, 0>(); }
         /// @brief Return the (y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vvu() const noexcept { return { y, y, x }; }
+        forcedinline vec3 vvu() const noexcept { return get<1, 1, 0>(); }
         /// @brief Return the (y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yyy() const noexcept { return { y, y, y }; }
+		forcedinline vec3 yyy() const noexcept { return get<1, 1, 1>(); }
         /// @brief Return the (y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 ggg() const noexcept { return { y, y, y }; }
+        forcedinline vec3 ggg() const noexcept { return get<1, 1, 1>(); }
         /// @brief Return the (y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vvv() const noexcept { return { y, y, y }; }
+        forcedinline vec3 vvv() const noexcept { return get<1, 1, 1>(); }
         /// @brief Return the (y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yyz() const noexcept { return { y, y, z }; }
+		forcedinline vec3 yyz() const noexcept { return get<1, 1, 2>(); }
         /// @brief Return the (y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 ggb() const noexcept { return { y, y, z }; }
+        forcedinline vec3 ggb() const noexcept { return get<1, 1, 2>(); }
         /// @brief Return the (y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vvw() const noexcept { return { y, y, z }; }
+        forcedinline vec3 vvw() const noexcept { return get<1, 1, 2>(); }
         /// @brief Return the (y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yzx() const noexcept { return { y, z, x }; }
+		forcedinline vec3 yzx() const noexcept { return get<1, 2, 0>(); }
         /// @brief Return the (y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 gbr() const noexcept { return { y, z, x }; }
+        forcedinline vec3 gbr() const noexcept { return get<1, 2, 0>(); }
         /// @brief Return the (y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vwu() const noexcept { return { y, z, x }; }
+        forcedinline vec3 vwu() const noexcept { return get<1, 2, 0>(); }
         /// @brief Return the (y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 yzy() const noexcept { return { y, z, y }; }
+		forcedinline vec3 yzy() const noexcept { return get<1, 2, 1>(); }
         /// @brief Return the (y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 gbg() const noexcept { return { y, z, y }; }
+        forcedinline vec3 gbg() const noexcept { return get<1, 2, 1>(); }
         /// @brief Return the (y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vwv() const noexcept { return { y, z, y }; }
+        forcedinline vec3 vwv() const noexcept { return get<1, 2, 1>(); }
         /// @brief Return the (y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3 yzz() const noexcept { return { y, z, z }; }
+    forcedinline vec3 yzz() const noexcept { return get<1, 2, 2>(); }
         /// @brief Return the (y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 gbb() const noexcept { return { y, z, z }; }
+        forcedinline vec3 gbb() const noexcept { return get<1, 2, 2>(); }
         /// @brief Return the (y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 vww() const noexcept { return { y, z, z }; }
+        forcedinline vec3 vww() const noexcept { return get<1, 2, 2>(); }
         /// @brief Return the (z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zxx() const noexcept { return { z, x, x }; }
+		forcedinline vec3 zxx() const noexcept { return get<2, 0, 0>(); }
         /// @brief Return the (z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 brr() const noexcept { return { z, x, x }; }
+        forcedinline vec3 brr() const noexcept { return get<2, 0, 0>(); }
         /// @brief Return the (z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wuu() const noexcept { return { z, x, x }; }
+        forcedinline vec3 wuu() const noexcept { return get<2, 0, 0>(); }
         /// @brief Return the (z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zxy() const noexcept { return { z, x, y }; }
+		forcedinline vec3 zxy() const noexcept { return get<2, 0, 1>(); }
         /// @brief Return the (z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 brg() const noexcept { return { z, x, y }; }
+        forcedinline vec3 brg() const noexcept { return get<2, 0, 1>(); }
         /// @brief Return the (z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wuv() const noexcept { return { z, x, y }; }
+        forcedinline vec3 wuv() const noexcept { return get<2, 0, 1>(); }
         /// @brief Return the (z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zxz() const noexcept { return { z, x, z }; }
+		forcedinline vec3 zxz() const noexcept { return get<2, 0, 2>(); }
         /// @brief Return the (z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 brb() const noexcept { return { z, x, z }; }
+        forcedinline vec3 brb() const noexcept { return get<2, 0, 2>(); }
         /// @brief Return the (z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wuw() const noexcept { return { z, x, z }; }
+        forcedinline vec3 wuw() const noexcept { return get<2, 0, 2>(); }
         /// @brief Return the (z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zyx() const noexcept { return { z, y, x }; }
+		forcedinline vec3 zyx() const noexcept { return get<2, 1, 0>(); }
         /// @brief Return the (z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bgr() const noexcept { return { z, y, x }; }
+        forcedinline vec3 bgr() const noexcept { return get<2, 1, 0>(); }
         /// @brief Return the (z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wvu() const noexcept { return { z, y, x }; }
+        forcedinline vec3 wvu() const noexcept { return get<2, 1, 0>(); }
         /// @brief Return the (z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zyy() const noexcept { return { z, y, y }; }
+		forcedinline vec3 zyy() const noexcept { return get<2, 1, 1>(); }
         /// @brief Return the (z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bgg() const noexcept { return { z, y, y }; }
+        forcedinline vec3 bgg() const noexcept { return get<2, 1, 1>(); }
         /// @brief Return the (z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wvv() const noexcept { return { z, y, y }; }
+        forcedinline vec3 wvv() const noexcept { return get<2, 1, 1>(); }
         /// @brief Return the (z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zyz() const noexcept { return { z, y, z }; }
+		forcedinline vec3 zyz() const noexcept { return get<2, 1, 2>(); }
         /// @brief Return the (z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bgb() const noexcept { return { z, y, z }; }
+        forcedinline vec3 bgb() const noexcept { return get<2, 1, 2>(); }
         /// @brief Return the (z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wvw() const noexcept { return { z, y, z }; }
+        forcedinline vec3 wvw() const noexcept { return get<2, 1, 2>(); }
         /// @brief Return the (z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zzx() const noexcept { return { z, z, x }; }
+		forcedinline vec3 zzx() const noexcept { return get<2, 2, 0>(); }
         /// @brief Return the (z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bbr() const noexcept { return { z, z, x }; }
+        forcedinline vec3 bbr() const noexcept { return get<2, 2, 0>(); }
         /// @brief Return the (z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wwu() const noexcept { return { z, z, x }; }
+        forcedinline vec3 wwu() const noexcept { return get<2, 2, 0>(); }
         /// @brief Return the (z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zzy() const noexcept { return { z, z, y }; }
+		forcedinline vec3 zzy() const noexcept { return get<2, 2, 1>(); }
         /// @brief Return the (z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bbg() const noexcept { return { z, z, y }; }
+        forcedinline vec3 bbg() const noexcept { return get<2, 2, 1>(); }
         /// @brief Return the (z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 wwv() const noexcept { return { z, z, y }; }
+        forcedinline vec3 wwv() const noexcept { return get<2, 2, 1>(); }
         /// @brief Return the (z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3 zzz() const noexcept { return { z, z, z }; }
+		forcedinline vec3 zzz() const noexcept { return get<2, 2, 2>(); }
         /// @brief Return the (z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 bbb() const noexcept { return { z, z, z }; }
+        forcedinline vec3 bbb() const noexcept { return get<2, 2, 2>(); }
         /// @brief Return the (z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3 www() const noexcept { return { z, z, z }; }
+        forcedinline vec3 www() const noexcept { return get<2, 2, 2>(); }
 
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
@@ -2137,7 +2523,14 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0> forcedinline void set(T a0) noexcept
         {
-            coordinate<A0>() = a0;
+            if constexpr (detail::emulated_component_v<T>)
+                detail::vec3_set_emulated<A0>(*this, a0);
+            else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0>)
+                detail::vec3_set_scalar_copy<A0>(*this, a0);
+            else
+            {
+                coordinate<A0>() = a0;
+            }
         }
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
@@ -2145,7 +2538,19 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1> forcedinline vec2<T> get() const noexcept
         {
-            return {coordinate<A0>(), coordinate<A1>()};
+            if constexpr (Layout == vec3_layout::padded && INSTRSET < 5 &&
+                          ((A0 == 0 && A1 == 2) || (A0 == 2 && A1 == 0) ||
+                           (std::is_same_v<T, double> && A0 == A1 && A0 != 1)))
+            {
+                static_assert(A0 >= 0 && A0 < 3 && A1 >= 0 && A1 < 3);
+                using V = Vector_t<T, 4>;
+                const V coordinates = permute4<A0, A1, -1, -1>(std::bit_cast<V>(*this));
+                return vec2<T>(coordinates.extract(0), coordinates.extract(1));
+            }
+            else if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4> && A0 == A1)
+                return vec2<T>(coordinate<A0>());
+            else
+                return {coordinate<A0>(), coordinate<A1>()};
         }
 #endif
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
@@ -2153,24 +2558,47 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1> forcedinline void set(T a0, T a1) noexcept
         {
-            coordinate<A0>() = a0;
-            coordinate<A1>() = a1;
+            if constexpr (detail::emulated_component_v<T>)
+                detail::vec3_set_emulated<A0, A1>(*this, a0, a1);
+            else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0, A1>)
+                detail::vec3_set_scalar_copy<A0, A1>(*this, a0, a1);
+            else
+            {
+                coordinate<A0>() = a0;
+                coordinate<A1>() = a1;
+            }
         }
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1, int A2> forcedinline vec3 get() const noexcept
         {
-            return {coordinate<A0>(), coordinate<A1>(), coordinate<A2>()};
+            if constexpr (Layout == vec3_layout::padded && INSTRSET < 5)
+                return detail::vec3_padded_swizzle<A0, A1, A2>(*this);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4> && (A0 == A1 || A0 == A2))
+            {
+                vec3 result;
+                detail::vec3_store_pair(result, coordinate<A0>(), coordinate<A1>(), coordinate<A2>());
+                return result;
+            }
+            else
+                return {coordinate<A0>(), coordinate<A1>(), coordinate<A2>()};
         }
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
         /// later arguments.
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1, int A2> forcedinline void set(T a0, T a1, T a2) noexcept
         {
-            coordinate<A0>() = a0;
-            coordinate<A1>() = a1;
-            coordinate<A2>() = a2;
+            if constexpr (detail::emulated_component_v<T>)
+                detail::vec3_set_emulated<A0, A1, A2>(*this, a0, a1, a2);
+            else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0, A1, A2>)
+                detail::vec3_set_scalar_copy<A0, A1, A2>(*this, a0, a1, a2);
+            else
+            {
+                coordinate<A0>() = a0;
+                coordinate<A1>() = a1;
+                coordinate<A2>() = a2;
+            }
         }
 
         /**
@@ -2181,9 +2609,16 @@ namespace dex
         /// points.
         forcedinline void store(T* arr) const noexcept
         {
-            arr[0] = x;
-            arr[1] = y;
-            arr[2] = z;
+            if constexpr (INSTRSET < 5 && std::is_floating_point_v<T>)
+                detail::vec3_store_coordinates(*this, arr);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4>)
+                detail::vec3_store_pair(*this, arr);
+            else
+            {
+                arr[0] = x;
+                arr[1] = y;
+                arr[2] = z;
+            }
         }
         /// @brief Write exactly 3 coordinate objects of type T to arr.
         /// @pre arr supplies at least 3 valid T objects; these are coordinate batches, not interleaved scalar
@@ -2191,9 +2626,7 @@ namespace dex
         /// @pre Storage meets T object alignment; this vec3 form performs ordinary coordinate assignments.
         forcedinline void store_a(T* arr) const noexcept
         {
-            arr[0] = x;
-            arr[1] = y;
-            arr[2] = z;
+            store(arr);
         }
 
         /**
@@ -2204,9 +2637,17 @@ namespace dex
         /// points.
         forcedinline void load(const T* arr) noexcept
         {
-            x = arr[0];
-            y = arr[1];
-            z = arr[2];
+            if constexpr (std::is_floating_point_v<T> &&
+                          (INSTRSET < 5 || (INSTRSET >= 8 && Layout != vec3_layout::packed)))
+                detail::vec3_load_coordinates(*this, arr);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4>)
+                detail::vec3_store_pair(*this, arr[0], arr[1], arr[2]);
+            else
+            {
+                x = arr[0];
+                y = arr[1];
+                z = arr[2];
+            }
         }
         /// @brief Read exactly 3 coordinate objects of type T from arr.
         /// @pre arr supplies at least 3 valid T objects; these are coordinate batches, not interleaved scalar
@@ -2214,9 +2655,7 @@ namespace dex
         /// @pre Storage meets T object alignment; this vec3 form performs ordinary coordinate assignments.
         forcedinline void load_a(const T* arr) noexcept
         {
-            x = arr[0];
-            y = arr[1];
-            z = arr[2];
+            load(arr);
         }
 
         /**
@@ -2226,9 +2665,19 @@ namespace dex
         /// @pre arr supplies at least 3 readable double objects.
         template <typename F = float> forcedinline void load(typename std::enable_if_t<std::is_same_v<T, F>, const double*> arr) noexcept
         {
-            x = T(arr[0]);
-            y = T(arr[1]);
-            z = T(arr[2]);
+            if constexpr (INSTRSET < 5 || (INSTRSET >= 8 && Layout != vec3_layout::packed))
+            {
+                const auto coordinates = to_float(double4().load_partial(3, arr));
+                x = coordinates.extract(0);
+                y = coordinates.extract(1);
+                z = coordinates.extract(2);
+            }
+            else
+            {
+                x = T(arr[0]);
+                y = T(arr[1]);
+                z = T(arr[2]);
+            }
         }
 
         /// @brief Return the scalar/VCL floating element-type code for this coordinate type.
@@ -4700,39 +5149,67 @@ namespace dex
     /// lane.
     template <typename T> forcedinline vec2<T> select(const BoolType<T> s, const vec2<T>& a, const vec2<T>& b)
     {
-        vec2<T> r;
-        r.x = select(s, a.x, b.x);
-        r.y = select(s, a.y, b.y);
-        return r;
+        if constexpr (std::is_same_v<T, float>)
+            return detail::vec2_select_scalar_float(s, a, b);
+        else if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return detail::vec2_select_wide(s, a, b);
+        else
+        {
+            vec2<T> r;
+            r.x = select(s, a.x, b.x);
+            r.y = select(s, a.y, b.y);
+            return r;
+        }
     }
 
     /// @brief Negate all coordinates in selected independent member lanes, preserving unselected lanes.
     template <typename T> forcedinline vec2<T> if_changeSign(const BoolType<T> s, const vec2<T>& a)
     {
-        return select(s, -a, a);
+        if constexpr (std::is_same_v<T, float>)
+            return detail::vec2_change_sign_scalar(s, a);
+        else if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return detail::vec2_change_sign_wide(s, a);
+        else if constexpr (detail::vec2_native_wide_pair_v<T>)
+            return {select(s, -a.x, a.x), select(s, -a.y, a.y)};
+        else
+            return select(s, -a, a);
     }
 
     /// @brief Apply left-hand + to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec2<T> operator+(std::type_identity_t<T> a, const vec2<T>& b) noexcept
     {
-        return {a + b.x, a + b.y};
+        if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return vec2<T>(a) + b;
+        else
+            return {a + b.x, a + b.y};
     }
     /// @brief Apply left-hand - to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec2<T> operator-(std::type_identity_t<T> a, const vec2<T>& b) noexcept
     {
-        return {a - b.x, a - b.y};
+        if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return vec2<T>(a) - b;
+        else
+            return {a - b.x, a - b.y};
     }
     /// @brief Apply left-hand * to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec2<T> operator*(std::type_identity_t<T> a, const vec2<T>& b) noexcept
     {
-        return {a * b.x, a * b.y};
+        if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return vec2<T>(a) * b;
+        else
+            return {a * b.x, a * b.y};
     }
     /// @brief Apply left-hand / to each coordinate of b, independently in every member lane.
     /// @note A zero denominator coordinate produces 1/Epsilon<Scalar>, rather than infinity.
     template <typename T> forcedinline const vec2<T> operator/(std::type_identity_t<T> a, const vec2<T>& b) noexcept
     {
-        auto m = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
-        return {select(b.x != 0, a / b.x, m), select(b.y != 0, a / b.y, m)};
+        if constexpr (detail::vec2_native_wide_pair_v<T>)
+            return detail::vec2_wide_left_divide(a, b);
+        else
+        {
+            auto m = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
+            return {select(b.x != 0, a / b.x, m), select(b.y != 0, a / b.y, m)};
+        }
     }
 
     /// @brief Return coordinate-wise minima, separately in each independent member lane.
@@ -4797,48 +5274,76 @@ namespace dex
     /// @brief Negate all coordinates in selected independent member lanes, preserving unselected lanes.
     template <typename T, vec3_layout Layout> forcedinline vec3<T, Layout> if_changeSign(const BoolType<T> s, const vec3<T, Layout>& a)
     {
-        return select(s, -a, a);
+        if constexpr (std::is_floating_point_v<T> &&
+                      (INSTRSET < 5 || Layout != vec3_layout::legacy || std::is_same_v<T,float>))
+            return detail::vec3_scalar_change_sign(s,a);
+        else if constexpr (INSTRSET >= 8 && std::is_same_v<T,float4>)
+            return detail::vec3_wide_change_sign(s,a);
+        else
+            return select(s, -a, a);
     }
 
     /// @brief Apply left-hand + to each coordinate of b, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> operator+(std::type_identity_t<T> a, const vec3<T, Layout>& b) noexcept
     {
-        return {a + b.x, a + b.y, a + b.z};
+        if constexpr ((INSTRSET >= 8 && std::is_same_v<T, float4>) || detail::vec3_spatial_reduction_v<T, Layout>)
+            return detail::vec3_arithmetic(vec3<T, Layout>(a), b, [](auto lhs, auto rhs) { return lhs + rhs; });
+        else
+            return {a + b.x, a + b.y, a + b.z};
     }
     /// @brief Apply left-hand - to each coordinate of b, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> operator-(std::type_identity_t<T> a, const vec3<T, Layout>& b) noexcept
     {
-        return {a - b.x, a - b.y, a - b.z};
+        if constexpr ((INSTRSET >= 8 && std::is_same_v<T, float4>) || detail::vec3_spatial_reduction_v<T, Layout>)
+            return detail::vec3_arithmetic(vec3<T, Layout>(a), b, [](auto lhs, auto rhs) { return lhs - rhs; });
+        else
+            return {a - b.x, a - b.y, a - b.z};
     }
     /// @brief Apply left-hand * to each coordinate of b, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> operator*(std::type_identity_t<T> a, const vec3<T, Layout>& b) noexcept
     {
-        return {a * b.x, a * b.y, a * b.z};
+        if constexpr ((INSTRSET >= 8 && std::is_same_v<T, float4>) || detail::vec3_spatial_reduction_v<T, Layout>)
+            return detail::vec3_arithmetic(vec3<T, Layout>(a), b, [](auto lhs, auto rhs) { return lhs * rhs; });
+        else
+            return {a * b.x, a * b.y, a * b.z};
     }
     /// @brief Apply left-hand / to each coordinate of b, independently in every member lane.
     /// @note A zero denominator coordinate produces 1/Epsilon<Scalar>, rather than infinity.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> operator/(std::type_identity_t<T> a, const vec3<T, Layout>& b) noexcept
     {
-        auto m = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
-        return {select(b.x != 0, a / b.x, m), select(b.y != 0, a / b.y, m), select(b.z != 0, a / b.z, m)};
+        if constexpr (detail::vec3_native_narrow_v<T>)
+            return detail::vec3_wide_left_divide(a, b);
+        else
+        {
+            auto m = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, float>)
+                return detail::vec3_computed_components<T, Layout>(select(b.x != 0, a / b.x, m),
+                                                                   select(b.y != 0, a / b.y, m),
+                                                                   select(b.z != 0, a / b.z, m));
+            else
+                return {select(b.x != 0, a / b.x, m), select(b.y != 0, a / b.y, m), select(b.z != 0, a / b.z, m)};
+        }
     }
 
     /// @brief Return coordinate-wise minima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> min(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
     {
-        return {min(a.x, b.x), min(a.y, b.y), min(a.z, b.z)};
+        return detail::vec3_minmax<true>(a,b);
     }
     /// @brief Apply min to corresponding XYZ coordinates and return the first operand's layout.
     template <typename T, vec3_layout Layout, vec3_layout Other>
         requires (Other != Layout)
     forcedinline const vec3<T, Layout> min(const vec3<T, Layout>& a, const vec3<T, Other>& b) noexcept
     {
-        return min(a, vec3<T, Layout>(b));
+        return detail::vec3_minmax<true>(a,b);
     }
     /// @brief Return coordinate-wise minima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> min(const vec3<T, Layout>& a, T b) noexcept
     {
-        return {min(a.x, b), min(a.y, b), min(a.z, b)};
+        if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
+            return detail::vec3_minmax<true>(a,vec3<T,Layout>(b));
+        else
+            return {min(a.x, b), min(a.y, b), min(a.z, b)};
     }
     /// @brief Reduce spatial coordinates to their minimum in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const T horizontal_min(const vec3<T, Layout>& a) noexcept
@@ -4849,19 +5354,22 @@ namespace dex
     /// @brief Return coordinate-wise maxima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> max(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
     {
-        return {max(a.x, b.x), max(a.y, b.y), max(a.z, b.z)};
+        return detail::vec3_minmax<false>(a,b);
     }
     /// @brief Apply max to corresponding XYZ coordinates and return the first operand's layout.
     template <typename T, vec3_layout Layout, vec3_layout Other>
         requires (Other != Layout)
     forcedinline const vec3<T, Layout> max(const vec3<T, Layout>& a, const vec3<T, Other>& b) noexcept
     {
-        return max(a, vec3<T, Layout>(b));
+        return detail::vec3_minmax<false>(a,b);
     }
     /// @brief Return coordinate-wise maxima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> max(const vec3<T, Layout>& a, T b) noexcept
     {
-        return {max(a.x, b), max(a.y, b), max(a.z, b)};
+        if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
+            return detail::vec3_minmax<false>(a,vec3<T,Layout>(b));
+        else
+            return {max(a.x, b), max(a.y, b), max(a.z, b)};
     }
     /// @brief Reduce spatial coordinates to their maximum in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const T horizontal_max(const vec3<T, Layout>& a) noexcept
@@ -4872,7 +5380,7 @@ namespace dex
     /// @brief Sum spatial coordinates separately within each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const T add(const vec3<T, Layout>& a) noexcept
     {
-        return a.x + a.y + a.z;
+        return a.sum();
     }
 
     /// @brief Return numeric one at the first largest coordinate in each lane and zero elsewhere; ties prefer
@@ -5074,34 +5582,54 @@ namespace dex
     }
 
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
+
     /// @brief Return the absolute value of each coordinate independently in every member lane.
     template <typename T> forcedinline const vec2<T> abs(const vec2<T>& a) noexcept
     {
         using std::abs;
-        return {abs(a.x), abs(a.y)};
+        if constexpr (detail::vec2_native_wide_pair_v<T>)
+            return detail::vec2_wide_apply(a, [](auto value) { using std::abs; return abs(value); });
+        else if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+        {
+            static_assert(std::numeric_limits<float>::is_iec559 && sizeof(float) == sizeof(uint32_t));
+            constexpr uint32_t mask = 0x7FFFFFFFu;
+            return {std::bit_cast<float>(std::bit_cast<uint32_t>(a.x) & mask),
+                    std::bit_cast<float>(std::bit_cast<uint32_t>(a.y) & mask)};
+        }
+        else
+            return {abs(a.x), abs(a.y)};
     }
     /// @brief Return the natural exponential of each coordinate independently in every member lane.
     template <typename T> forcedinline const vec2<T> exp(const vec2<T>& a) noexcept
     {
         using std::exp;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_transcendental(a, [](auto x) { using std::exp; return exp(x); });
         return {exp(a.x), exp(a.y)};
     }
     /// @brief Return the square root of each coordinate independently in every member lane.
     template <typename T> forcedinline const vec2<T> sqrt(const vec2<T>& a) noexcept
     {
         using std::sqrt;
-        return {sqrt(a.x), sqrt(a.y)};
+        if constexpr (detail::vec2_native_wide_pair_v<T>)
+            return detail::vec2_wide_sqrt(a);
+        else
+            return {sqrt(a.x), sqrt(a.y)};
     }
     /// @brief Return the sine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T> forcedinline const vec2<T> sin(const vec2<T>& a) noexcept
     {
         using std::sin;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_transcendental(a, [](auto x) { using std::sin; return sin(x); });
         return {sin(a.x), sin(a.y)};
     }
     /// @brief Return the cosine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T> forcedinline const vec2<T> cos(const vec2<T>& a) noexcept
     {
         using std::cos;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_transcendental(a, [](auto x) { using std::cos; return cos(x); });
         return {cos(a.x), cos(a.y)};
     }
     /// @brief Apply the default reciprocal-root-based square-root approximation to each coordinate and member lane.
@@ -5115,65 +5643,89 @@ namespace dex
     /// lane-wise.
     template <typename T> forcedinline const vec2<T> sign(const vec2<T>& a) noexcept
     {
-        return {select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1))};
+        if constexpr (detail::vec2_native_wide_pair_v<T>)
+            return detail::vec2_sign_wide(a);
+        else if constexpr (INSTRSET < 5 && std::is_same_v<T, float4>)
+            return {sign_combine(T(1), min(a.x, T(0))), sign_combine(T(1), min(a.y, T(0)))};
+        else
+            return {select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1))};
     }
     /// @brief Return numeric -1 for negative inputs and +1 otherwise, including zero, coordinate-wise and
     /// lane-wise.
     template <> forcedinline const vec2<float> sign(const vec2<float>& a) noexcept
     {
-        return vec2<float>{sign(a.x), sign(a.y)};
+        if constexpr (INSTRSET < 5)
+            return {std::copysign(1.0f, std::min(0.0f, a.x)), std::copysign(1.0f, std::min(0.0f, a.y))};
+        else
+            return vec2<float>{sign(a.x), sign(a.y)};
     }
     /// @brief Return numeric -1 for negative inputs and +1 otherwise, including zero, coordinate-wise and
     /// lane-wise.
     template <> forcedinline const vec2<double> sign(const vec2<double>& a) noexcept
     {
-        return vec2<double>{sign(a.x), sign(a.y)};
+        if constexpr (INSTRSET < 5)
+            return {std::copysign(1.0, std::min(0.0, a.x)), std::copysign(1.0, std::min(0.0, a.y))};
+        else
+            return vec2<double>{sign(a.x), sign(a.y)};
     }
 
     /// @brief Return numeric one where b >= a and zero otherwise, coordinate-wise and lane-wise.
     template <typename T> forcedinline const vec2<T> step(const vec2<T>& a, const vec2<T>& b) noexcept
     {
-        return {select(b.x < a.x, T(0), T(1)), select(b.y < a.y, T(0), T(1))};
+        if constexpr (detail::vec2_native_wide_pair_v<T> && std::is_same_v<T, float4>)
+            return detail::vec2_wide_numeric_compare(a, b, [](auto lhs, auto rhs) { return !(rhs < lhs); });
+        else
+            return {select(b.x < a.x, T(0), T(1)), select(b.y < a.y, T(0), T(1))};
     }
     /// @brief Return numeric one where b >= a and zero otherwise, coordinate-wise and lane-wise.
     template <> forcedinline const vec2<float> step(const vec2<float>& a, const vec2<float>& b) noexcept
     {
-        return {float(b.x >= a.x), float(b.y >= a.y)};
+        return detail::vec2_scalar_numeric_compare(b, a, [](auto lhs, auto rhs) { return lhs >= rhs; });
     }
     /// @brief Return numeric one where b >= a and zero otherwise, coordinate-wise and lane-wise.
     template <> forcedinline const vec2<double> step(const vec2<double>& a, const vec2<double>& b) noexcept
     {
-        return {double(b.x >= a.x), double(b.y >= a.y)};
+        return detail::vec2_scalar_numeric_compare(b, a, [](auto lhs, auto rhs) { return lhs >= rhs; });
     }
 
     /// @brief Raise each coordinate of a to the corresponding exponent in b, independently in every member lane.
     template <typename T> forcedinline const vec2<T> pow(const vec2<T>& a, const vec2<T>& b) noexcept
     {
         using std::pow;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_transcendental(a, [](auto x, auto y) { using std::pow; return pow(x, y); }, b);
         return {pow(a.x, b.x), pow(a.y, b.y)};
     }
     /// @brief Raise each coordinate of a to exponent b, independently in every member lane.
     template <typename T> forcedinline const vec2<T> pow(const vec2<T>& a, T b) noexcept
     {
         using std::pow;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return dex::pow(a, vec2<T>(b));
         return {pow(a.x, b), pow(a.y, b)};
     }
 
     /// @brief Truncate every coordinate toward zero, independently in every member lane.
     template <typename T> forcedinline const vec2<T> trunc(const vec2<T>& a) noexcept
     {
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_rounding<detail::rounding_direction::toward_zero>(a);
         return {dex::trunc(a.x), dex::trunc(a.y)};
     }
     /// @brief Round every coordinate downward, independently in every member lane.
     template <typename T> forcedinline const vec2<T> floor(const vec2<T>& a) noexcept
     {
         using std::floor;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_rounding<detail::rounding_direction::down>(a);
         return {floor(a.x), floor(a.y)};
     }
     /// @brief Round every coordinate upward, independently in every member lane.
     template <typename T> forcedinline const vec2<T> ceil(const vec2<T>& a) noexcept
     {
         using std::ceil;
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec2_native_wide_double_v<T>)
+            return detail::vec2_rounding<detail::rounding_direction::up>(a);
         return {ceil(a.x), ceil(a.y)};
     }
 #endif //GFXMATH_VEC2
@@ -5182,30 +5734,49 @@ namespace dex
     /// @brief Return the absolute value of each coordinate independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> abs(const vec3<T, Layout>& a) noexcept
     {
-        using std::abs;
-        return {abs(a.x), abs(a.y), abs(a.z)};
+        if constexpr ((INSTRSET < 5 && Layout == vec3_layout::padded) ||
+                      (INSTRSET >= 8 && (std::is_same_v<T, float4> || (Layout == vec3_layout::legacy && std::is_floating_point_v<T>))))
+            return detail::vec3_arithmetic_unary<true>(a);
+        else
+        {
+            using std::abs;
+            return {abs(a.x), abs(a.y), abs(a.z)};
+        }
     }
     /// @brief Return the natural exponential of each coordinate independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> exp(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::vec3_scalar_transcendental_v<T> || detail::vec3_native_wide_double_v<T>)
+            return detail::vec3_transcendental<false>(a, [](auto x) { using std::exp; return exp(x); });
         using std::exp;
         return {exp(a.x), exp(a.y), exp(a.z)};
     }
     /// @brief Return the square root of each coordinate independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> sqrt(const vec3<T, Layout>& a) noexcept
     {
-        using std::sqrt;
-        return {sqrt(a.x), sqrt(a.y), sqrt(a.z)};
+        if constexpr (detail::vec3_native_narrow_v<T>)
+            return detail::vec3_wide_sqrt(a);
+        else if constexpr (std::is_floating_point_v<T>)
+            return detail::vec3_scalar_sqrt(a);
+        else
+        {
+            using std::sqrt;
+            return {sqrt(a.x), sqrt(a.y), sqrt(a.z)};
+        }
     }
     /// @brief Return the sine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> sin(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::vec3_scalar_transcendental_v<T> || detail::vec3_native_wide_double_v<T>)
+            return detail::vec3_transcendental<false>(a, [](auto x) { using std::sin; return sin(x); });
         using std::sin;
         return {sin(a.x), sin(a.y), sin(a.z)};
     }
     /// @brief Return the cosine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> cos(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::vec3_scalar_transcendental_v<T> || detail::vec3_native_wide_double_v<T>)
+            return detail::vec3_transcendental<false>(a, [](auto x) { using std::cos; return cos(x); });
         using std::cos;
         return {cos(a.x), cos(a.y), cos(a.z)};
     }
@@ -5220,7 +5791,11 @@ namespace dex
     /// lane-wise.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> sign(const vec3<T, Layout>& a) noexcept
     {
-        if constexpr (std::is_floating_point_v<T>)
+        if constexpr (std::is_floating_point_v<T> && (INSTRSET < 5 || Layout == vec3_layout::legacy))
+            return detail::vec3_scalar_sign_point(a);
+        else if constexpr (INSTRSET >= 8 && std::is_same_v<T,float4>)
+            return detail::vec3_wide_sign(a);
+        else if constexpr (std::is_floating_point_v<T>)
             return {sign(a.x), sign(a.y), sign(a.z)};
         else
             return {select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1)), select(a.z < T(0), T(-1), T(1))};
@@ -5229,7 +5804,11 @@ namespace dex
     /// @brief Return numeric one where b >= a and zero otherwise, coordinate-wise and lane-wise.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> step(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
     {
-        if constexpr (std::is_floating_point_v<T>)
+        if constexpr (std::is_floating_point_v<T> && (INSTRSET < 5 || std::is_same_v<T,float> || Layout == vec3_layout::packed))
+            return detail::vec3_scalar_step(a,b);
+        else if constexpr (INSTRSET >= 8 && std::is_same_v<T,float4>)
+            return detail::vec3_numeric_compare(b,a,[](auto x,auto y){return !(x<y);});
+        else if constexpr (std::is_floating_point_v<T>)
             return {T(b.x >= a.x), T(b.y >= a.y), T(b.z >= a.z)};
         else
             return {select(b.x < a.x, T(0), T(1)), select(b.y < a.y, T(0), T(1)), select(b.z < a.z, T(0), T(1))};
@@ -5239,12 +5818,17 @@ namespace dex
         requires (Other != Layout)
     forcedinline const vec3<T, Layout> step(const vec3<T, Layout>& a, const vec3<T, Other>& b) noexcept
     {
-        return step(a, vec3<T, Layout>(b));
+        if constexpr (std::is_floating_point_v<T> && (INSTRSET < 5 || std::is_same_v<T,float> || Layout == vec3_layout::packed))
+            return detail::vec3_scalar_step(a,b);
+        else
+            return step(a, vec3<T, Layout>(b));
     }
 
     /// @brief Raise each coordinate of a to the corresponding exponent in b, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> pow(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
     {
+        if constexpr (detail::vec3_scalar_transcendental_v<T> || detail::vec3_native_wide_double_v<T>)
+            return detail::vec3_transcendental<true>(a, [](auto x, auto y) { using std::pow; return pow(x, y); }, b);
         using std::pow;
         return {pow(a.x, b.x), pow(a.y, b.y), pow(a.z, b.z)};
     }
@@ -5258,6 +5842,8 @@ namespace dex
     /// @brief Raise each coordinate of a to exponent b, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> pow(const vec3<T, Layout>& a, T b) noexcept
     {
+        if constexpr (detail::vec3_scalar_transcendental_v<T> || detail::vec3_native_wide_double_v<T>)
+            return dex::pow(a, vec3<T, Layout>(b));
         using std::pow;
         return {pow(a.x, b), pow(a.y, b), pow(a.z, b)};
     }
@@ -5265,17 +5851,23 @@ namespace dex
     /// @brief Truncate every coordinate toward zero, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> trunc(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec3_native_wide_float_v<T> || detail::vec3_native_wide_double_v<T>)
+            return detail::vec3_rounding<detail::rounding_direction::toward_zero>(a);
         return {dex::trunc(a.x), dex::trunc(a.y), dex::trunc(a.z)};
     }
     /// @brief Round every coordinate downward, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> floor(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec3_native_wide_float_v<T>)
+            return detail::vec3_rounding<detail::rounding_direction::down>(a);
         using std::floor;
         return {floor(a.x), floor(a.y), floor(a.z)};
     }
     /// @brief Round every coordinate upward, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> ceil(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec3_native_wide_float_v<T>)
+            return detail::vec3_rounding<detail::rounding_direction::up>(a);
         using std::ceil;
         return {ceil(a.x), ceil(a.y), ceil(a.z)};
     }
@@ -5552,6 +6144,18 @@ namespace dex
     using vec3dpc = vec3_packed<double>;
     using vec3fpd = vec3_padded<float>;
     using vec3dpd = vec3_padded<double>;
+
+#if INSTRSET >= 8
+    // Scalar bounds allow Clang to vectorize independent packed and padded XYZ records.
+    template <> constexpr forcedinline vec3fpc saturate(vec3fpc v)
+    {
+        return {saturate(v.x), saturate(v.y), saturate(v.z)};
+    }
+    template <> constexpr forcedinline vec3fpd saturate(vec3fpd v)
+    {
+        return {saturate(v.x), saturate(v.y), saturate(v.z)};
+    }
+#endif
 
     /// @brief Expose the underlying scalar precision of any vec3 layout.
     template <typename T, vec3_layout Layout> struct Scalar<vec3<T, Layout>>
