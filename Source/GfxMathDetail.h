@@ -21,7 +21,7 @@
 
 #include <cstring>
 
-#if defined(GFXMATH_VEC2) || defined(GFXMATH_VEC3) || defined(GFXMATH_ALL)
+#if defined(GFXMATH_VEC2) || defined(GFXMATH_VEC3) || defined(GFXMATH_VEC4) || defined(GFXMATH_ALL)
 namespace dex::detail
 {
     // On VCL targets without native SIMD rounding, double-precision range
@@ -95,6 +95,17 @@ namespace dex::detail
         if (horizontal_and(abs(a) < T(2147483648.0)))
             return component_round_int32<Direction>(a);
         return component_scalar_rounding<Direction>(a);
+    }
+
+    template <rounding_direction Direction, typename T>
+    forcedinline T component_native_rounding(T a) noexcept
+    {
+        if constexpr (Direction == rounding_direction::down)
+            return floor(a);
+        else if constexpr (Direction == rounding_direction::up)
+            return ceil(a);
+        else
+            return truncate(a);
     }
 
     template <typename T>
@@ -465,17 +476,6 @@ namespace dex::detail
             else
                 return {xy.get_low(), xy.get_high(), operation(a.z, b.z...)};
         }
-    }
-
-    template <rounding_direction Direction, typename T>
-    forcedinline T component_native_rounding(T a) noexcept
-    {
-        if constexpr (Direction == rounding_direction::down)
-            return floor(a);
-        else if constexpr (Direction == rounding_direction::up)
-            return ceil(a);
-        else
-            return truncate(a);
     }
 
     template <typename T>
@@ -1207,3 +1207,713 @@ namespace dex::detail
     }
 } // namespace dex::detail
 #endif // GFXMATH_VEC3
+
+#if defined(GFXMATH_VEC4) || defined(GFXMATH_ALL)
+namespace dex::detail
+{
+    template <typename T>
+    inline constexpr bool vec4_component_pair_v = std::endian::native == std::endian::little &&
+        (std::is_same_v<T, float4> || std::is_same_v<T, double2> ||
+         (INSTRSET == 8 && (std::is_same_v<T, float8> || std::is_same_v<T, double4>)));
+
+    template <typename T>
+    inline constexpr bool vec4_native_pair_v = INSTRSET >= 8 && vec4_component_pair_v<T> &&
+        (std::is_same_v<T, float4> || std::is_same_v<T, double2>);
+
+    template <typename T>
+    inline constexpr bool vec4_emulated_pair_v = vec4_component_pair_v<T> && !vec4_native_pair_v<T>;
+
+    template <typename T>
+    inline constexpr bool vec4_byte_transfer_v =
+        (INSTRSET < 5 && std::is_same_v<T, float16>) ||
+        (INSTRSET >= 8 && std::is_same_v<T, float4>);
+
+    template <typename T>
+    forcedinline void vec4_check_coordinate_storage() noexcept
+    {
+        using D = vec4<T>;
+        static_assert(std::is_standard_layout_v<D> && std::is_trivially_copyable_v<T>);
+        static_assert(offsetof(D, x) == 0 && offsetof(D, y) == sizeof(T) &&
+                      offsetof(D, z) == 2 * sizeof(T) && offsetof(D, w) == 3 * sizeof(T));
+        static_assert(sizeof(D) == 4 * sizeof(T));
+    }
+
+    // Assemble pairs of active coordinate objects. Using wide VCL values
+    // permits full-width stores and avoids indirect aggregate copies.
+    template <typename T>
+    forcedinline void vec4_store_component_pairs(vec4<T>& value) noexcept
+    {
+        vec4_check_coordinate_storage<T>();
+        using Wide = Vector_t<Scalar_t<T>, 2 * elements_v<T>>;
+        static_assert(sizeof(Wide) == 2 * sizeof(T));
+        const Wide xy(value.x, value.y), zw(value.z, value.w);
+        std::memcpy(static_cast<void*>(&value.x), &xy, sizeof(xy));
+        std::memcpy(static_cast<void*>(&value.z), &zw, sizeof(zw));
+    }
+
+    template <typename T>
+    inline constexpr bool vec4_scalar_geometry_v = std::is_same_v<T, float> || std::is_same_v<T, double>;
+
+    template <typename T>
+    using vec4_geometry_wide_t = Vector_t<Scalar_t<T>, 2 * elements_v<T>>;
+
+    template <typename T>
+    forcedinline vec4<T> vec4_geometry_from_pairs(vec4_geometry_wide_t<T> xy,
+                                                  vec4_geometry_wide_t<T> zw) noexcept
+    {
+        vec4_check_coordinate_storage<T>();
+        static_assert(sizeof(xy) == 2 * sizeof(T));
+        vec4<T> result;
+        std::memcpy(static_cast<void*>(&result.x), &xy, sizeof(xy));
+        std::memcpy(static_cast<void*>(&result.z), &zw, sizeof(zw));
+        return result;
+    }
+
+    template <typename T>
+    forcedinline vec4<T> vec4_wide_divide(const vec4<T>& a, const vec4<T>& b) noexcept
+    {
+        using W = vec4_geometry_wide_t<T>;
+        return vec4_geometry_from_pairs<T>(W(a.x, a.y) / W(b.x, b.y), W(a.z, a.w) / W(b.z, b.w));
+    }
+
+    template <typename T>
+    forcedinline vec4<T> vec4_wide_left_divide(T a, const vec4<T>& b) noexcept
+    {
+        using W = vec4_geometry_wide_t<T>;
+        const T fallback = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
+        const W xy(b.x, b.y), zw(b.z, b.w), numerator(a, a), zeroFallback(fallback, fallback);
+        return vec4_geometry_from_pairs<T>(select(xy != W(0), numerator / xy, zeroFallback),
+                                           select(zw != W(0), numerator / zw, zeroFallback));
+    }
+
+    // Match the horizontal_add ordering of the scalar VCL spatial representation.
+    template <typename T>
+    forcedinline T vec4_scalar_squared(T x, T y, T z, T w) noexcept
+    {
+        return (x * x + z * z) + (y * y + w * w);
+    }
+
+    template <typename T>
+    forcedinline vec4<T> vec4_geometry_fields(T x, T y, T z, T w) noexcept
+    {
+        vec4<T> result;
+        result.x = x;
+        result.y = y;
+        result.z = z;
+        result.w = w;
+        return result;
+    }
+
+    // Match scalar SLERP's squared-length grouping and reciprocal epsilon normalization per lane.
+    template <typename T>
+    forcedinline vec4<T> quat_slerp_lane_normalized(T x, T y, T z, T w)
+    {
+        const T length = sqrt((x * x + z * z) + (y * y + w * w));
+        const T inverse = T(1) / (length + T(Epsilon<Scalar_t<T>>));
+        return vec4<T>(x * inverse, y * inverse, z * inverse, w * inverse);
+    }
+
+    template <typename T>
+    forcedinline vec4<T> quat_slerp_lanes(const vec4<T>& a, const vec4<T>& b, T t)
+    {
+        using S = Scalar_t<T>;
+        constexpr int lanes = elements_v<T>;
+        const T signedDot = ((a.x * b.x + a.y * b.y) + a.z * b.z) + a.w * b.w;
+        const auto negative = signedDot < T(0);
+        const T sign = select(negative, T(-S(0)), T(S(0)));
+        const T dot = sign_combine(signedDot, sign);
+        // All dots above the clamp limit use the linear branch, including mixed lanes.
+        const auto near = dot > T(S(0.9995));
+        const vec4<T> target(sign_combine(b.x, sign), sign_combine(b.y, sign),
+                             sign_combine(b.z, sign), sign_combine(b.w, sign));
+        if (horizontal_and(near))
+            return quat_slerp_lane_normalized(a.x + (target.x - a.x) * t, a.y + (target.y - a.y) * t,
+                                             a.z + (target.z - a.z) * t, a.w + (target.w - a.w) * t);
+        std::array<S, lanes> dots, fractions;
+        dot.store(dots.data());
+        t.store(fractions.data());
+
+        std::array<S, lanes> sines, initialSines, cosines;
+        const auto fill = [&]<bool Mixed>()
+        {
+            for (int i = 0; i < lanes; ++i)
+            {
+                if constexpr (Mixed)
+                {
+                    if (dots[i] > S(0.9995))
+                    {
+                        sines[i] = S(0);
+                        initialSines[i] = S(1);
+                        cosines[i] = S(1);
+                        continue;
+                    }
+                }
+                const S initialAngle = std::acos(dots[i]);
+                const S angle = initialAngle * fractions[i];
+                sines[i] = std::sin(angle);
+                initialSines[i] = std::sin(initialAngle);
+                cosines[i] = std::cos(angle);
+            }
+        };
+        // Separate uniform and mixed coefficient loops where that improves lane throughput.
+        if constexpr (std::is_same_v<S, float> || lanes == 4)
+        {
+            if (horizontal_or(near))
+                fill.template operator()<true>();
+            else
+                fill.template operator()<false>();
+        }
+        else
+            fill.template operator()<true>();
+        const T sine = T().load(sines.data());
+        const T initialSine = T().load(initialSines.data());
+        const T cosine = T().load(cosines.data());
+        const T firstWeight = cosine - dot * sine / initialSine;
+        const T secondWeight = sine / initialSine;
+
+        T x = a.x * firstWeight + target.x * secondWeight;
+        T y = a.y * firstWeight + target.y * secondWeight;
+        T z = a.z * firstWeight + target.z * secondWeight;
+        T w = a.w * firstWeight + target.w * secondWeight;
+        if (horizontal_or(near))
+        {
+            x = select(near, a.x + (target.x - a.x) * t, x);
+            y = select(near, a.y + (target.y - a.y) * t, y);
+            z = select(near, a.z + (target.z - a.z) * t, z);
+            w = select(near, a.w + (target.w - a.w) * t, w);
+        }
+        return quat_slerp_lane_normalized(x, y, z, w);
+    }
+
+    // Spatial cross, used by the existing quaternion rotation composition.
+    template <typename T>
+    forcedinline vec4<T> vec4_spatial_cross(const vec4<T>& a, const vec4<T>& b) noexcept
+    {
+        const auto a1 = permute4<1, 2, 0, V_DC>(a.vcl);
+        const auto b1 = permute4<1, 2, 0, V_DC>(b.vcl);
+        const auto a2 = permute4<2, 0, 1, V_DC>(a.vcl);
+        const auto b2 = permute4<2, 0, 1, V_DC>(b.vcl);
+        return vec4<T>(a1 * b2 - a2 * b1);
+    }
+
+    template <typename T>
+    forcedinline vec4<T> vec4_rotation_cross(const vec4<T>& a, const vec4<T>& b) noexcept
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+            return vec4_spatial_cross(a, b);
+        else
+            return a.cross(b);
+    }
+
+    // Matrix storage consists of four contiguous native, trivially copyable columns.
+    template <typename M>
+    forcedinline void matrix_check_column_storage() noexcept
+    {
+        using Column = decltype(std::declval<M>().col0);
+        static_assert(std::is_standard_layout_v<M> && std::is_trivially_copyable_v<Column>);
+        static_assert(offsetof(M, col0) == 0 && offsetof(M, col1) == sizeof(Column) &&
+                      offsetof(M, col2) == 2 * sizeof(Column) && offsetof(M, col3) == 3 * sizeof(Column));
+        static_assert(sizeof(M) == 4 * sizeof(Column));
+    }
+
+    template <bool MayAlias, typename M>
+    forcedinline void matrix_copy_bytes(M& target, const M& source) noexcept
+    {
+        matrix_check_column_storage<M>();
+        if constexpr (MayAlias)
+            std::memmove(static_cast<void*>(&target), static_cast<const void*>(&source), sizeof(M));
+        else
+            std::memcpy(static_cast<void*>(&target), static_cast<const void*>(&source), sizeof(M));
+    }
+
+    template <typename M>
+    forcedinline void matrix_copy_pairs(M& target, const M& source) noexcept
+    {
+        matrix_check_column_storage<M>();
+        using T = Scalar_t<decltype(source.col0)>;
+        using Wide = Vector_t<T, 8>;
+        static_assert(std::is_trivially_copyable_v<Wide> && sizeof(Wide) == 2 * sizeof(source.col0));
+        const Wide first(source.col0, source.col1), second(source.col2, source.col3);
+        auto* bytes = reinterpret_cast<std::byte*>(&target);
+        std::memcpy(bytes, &first, sizeof(first));
+        std::memcpy(bytes + sizeof(first), &second, sizeof(second));
+    }
+
+    template <typename T>
+    forcedinline Vector_t<T, 4> matrix_diagonal(const Vector_t<T, 4>& c0, const Vector_t<T, 4>& c1,
+                                               const Vector_t<T, 4>& c2) noexcept
+    {
+        const auto xy = blend4<0, 5, V_DC, V_DC>(c0, c1);
+        auto result = blend4<0, 1, 6, V_DC>(xy, c2);
+        result.insert(3, T(1));
+        return result;
+    }
+
+    template <bool Negative, typename T, typename M>
+    forcedinline void matrix_identity_scalar_storage(M& matrix) noexcept
+    {
+        using Column = Vector_t<T, 4>;
+        matrix_check_column_storage<M>();
+        static_assert(std::numeric_limits<T>::is_iec559 && sizeof(Column) == 4 * sizeof(T));
+        const T diagonal = Negative ? T(-1) : T(1);
+        // Establish the native column objects before copying their representation.
+        matrix.col0 = Column(T(0));
+        matrix.col1 = Column(T(0));
+        matrix.col2 = Column(T(0));
+        matrix.col3 = Column(T(0));
+        T values[16] = {};
+        values[0] = values[5] = values[10] = values[15] = diagonal;
+        std::memcpy(static_cast<void*>(&matrix), values, sizeof(values));
+    }
+
+    // Matrix axis rotation retains the epsilon norm, negative angle and original diagonal expression.
+    template <typename T>
+    forcedinline void matrix_rotation_basis(T radians, T x, T y, T z,
+                                           Vector_t<T, 4>& c0, Vector_t<T, 4>& c1, Vector_t<T, 4>& c2)
+    {
+        using V = Vector_t<T, 4>;
+        radians = -radians;
+        const T denominator = sqrt((x * x + y * y) + z * z) + Epsilon<T>;
+        const V n = V(x, y, z, T(0)) / V(denominator);
+        const T sine = std::sin(radians);
+        const T cosine = std::cos(radians);
+        const auto squared = n * n;
+        const auto diagonal = squared + (V(T(1)) - squared) * V(cosine);
+        // The spatial lanes hold UV, VW, UW terms, paired with W, U, V sine terms.
+        const auto mixed = permute4<0, 1, 0, 3>(n) * permute4<1, 2, 2, 3>(n) * V(T(1) - cosine);
+        const auto sineTerms = permute4<2, 0, 1, 3>(n * V(sine));
+        const auto plus = mixed + sineTerms;
+        const auto minus = mixed - sineTerms;
+        c0 = V(diagonal.extract(0), plus.extract(0), minus.extract(2), T(0));
+        c1 = V(minus.extract(0), diagonal.extract(1), plus.extract(1), T(0));
+        c2 = V(plus.extract(2), minus.extract(1), diagonal.extract(2), T(0));
+    }
+
+    // Preserve the original left-associated column accumulation for each output coordinate.
+    template <int Row, typename T>
+    forcedinline T matrix_product_row(const Vector_t<T, 4>& c0, const Vector_t<T, 4>& c1,
+                                     const Vector_t<T, 4>& c2, const Vector_t<T, 4>& c3,
+                                     T x, T y, T z, T w) noexcept
+    {
+        return ((c0.extract(Row) * x + c1.extract(Row) * y) + c2.extract(Row) * z) + c3.extract(Row) * w;
+    }
+
+    template <typename T>
+    forcedinline vec4<T> matrix_scalar_product(const Vector_t<T, 4>& c0, const Vector_t<T, 4>& c1,
+                                              const Vector_t<T, 4>& c2, const Vector_t<T, 4>& c3,
+                                              T x, T y, T z, T w) noexcept
+    {
+        return vec4_geometry_fields(matrix_product_row<0>(c0, c1, c2, c3, x, y, z, w),
+                                    matrix_product_row<1>(c0, c1, c2, c3, x, y, z, w),
+                                    matrix_product_row<2>(c0, c1, c2, c3, x, y, z, w),
+                                    matrix_product_row<3>(c0, c1, c2, c3, x, y, z, w));
+    }
+
+    template <typename To, typename From>
+    forcedinline Vector_t<To, 4> matrix_batch_convert(Vector_t<From, 4> value) noexcept
+    {
+        if constexpr (std::is_same_v<To, From>)
+            return value;
+        else if constexpr (std::is_same_v<To, double>)
+            return to_double(value);
+        else
+            return to_float(value);
+    }
+
+    // Each VCL lane is a separate point. Keep the matrix accumulation in its original precision.
+    template <int Row, bool IncludeW, typename T, typename V>
+    forcedinline V matrix_batch_row(const Vector_t<T, 4>& c0, const Vector_t<T, 4>& c1,
+                                    const Vector_t<T, 4>& c2, const Vector_t<T, 4>& c3,
+                                    V x, V y, V z, T w) noexcept
+    {
+        const V xyz = V(c0.extract(Row)) * x + V(c1.extract(Row)) * y + V(c2.extract(Row)) * z;
+        if constexpr (IncludeW)
+            return xyz + V(c3.extract(Row)) * V(w);
+        else
+            return xyz;
+    }
+
+    template <typename T>
+    inline constexpr bool vec4_scalar_tail_arithmetic_v = INSTRSET < 5 && std::is_same_v<T, double>;
+
+    template <typename T>
+    inline constexpr bool vec4_pair_arithmetic_v = vec4_native_pair_v<T> && std::is_same_v<T, float4>;
+
+    // Keep an independently usable scalar X result while the remaining
+    // coordinates benefit from spatial VCL arithmetic.
+    template <typename T, typename Operation>
+    forcedinline vec4<T> vec4_spatial_arithmetic_tail(const vec4<T>& a, const vec4<T>& b, Operation operation) noexcept
+    {
+        const auto spatial = operation(a.vcl, b.vcl);
+        return vec4_geometry_fields(operation(a.x, b.x), spatial.extract(1), spatial.extract(2), spatial.extract(3));
+    }
+
+    // Use native-width pairs for two adjacent member components.
+    template <typename T, typename Operation>
+    forcedinline vec4<T> vec4_pair_arithmetic(const vec4<T>& a, const vec4<T>& b, Operation operation) noexcept
+    {
+        using W = vec4_geometry_wide_t<T>;
+        return vec4_geometry_from_pairs<T>(operation(W(a.x, a.y), W(b.x, b.y)),
+                                           operation(W(a.z, a.w), W(b.z, b.w)));
+    }
+
+    // The free dot uses left-associated spatial reduction, distinct from
+    // the member dot's pair-ordered horizontal addition.
+    template <typename T>
+    struct Vec4Dot<vec4<T>>
+    {
+        static constexpr bool use = std::is_same_v<T, double>;
+
+        static forcedinline T apply(const vec4<T>& a, const vec4<T>& b) noexcept
+        {
+            const vec4<T> products(a.vcl * b.vcl);
+            return ((products.x + products.y) + products.z) + products.w;
+        }
+    };
+
+    // Evaluate the ordered comparison once across the four spatial coordinates.
+    // Only the low four mask bits participate in the Boolean result.
+    template <typename T, typename Compare>
+    forcedinline bool vec4_masked_predicate(const vec4<T>& a, const vec4<T>& b, int mask, Compare compare) noexcept
+    {
+        const unsigned selected = static_cast<unsigned>(mask) & 15u;
+        if constexpr (INSTRSET >= 8 && std::is_same_v<T, float>)
+        {
+            BoolType<Vector_t<T, 4>> active;
+            active.load_bits(static_cast<uint8_t>(selected));
+            return horizontal_and(compare(a.vcl, b.vcl) | ~active);
+        }
+        else
+            return (static_cast<unsigned>(to_bits(compare(a.vcl, b.vcl))) & selected) == selected;
+    }
+
+    template <typename T>
+    forcedinline vec4<T> vec4_scalar_sign(const vec4<T>& a) noexcept
+    {
+        // min(0, v) retains positive zero for either zero and for NaN.
+        const auto sign = [](T v) { return std::copysign(T(1), std::min(T(0), v)); };
+        if constexpr (std::is_same_v<T, float>)
+        {
+            const float4 tail(a.y, a.z, a.w, 0);
+            const auto signs = select(tail < float4(0), float4(-1), float4(1));
+            return vec4_geometry_fields(sign(a.x), signs.extract(0), signs.extract(1), signs.extract(2));
+        }
+        else
+        {
+            const double2 tail(a.z, a.w);
+            const auto signs = select(tail < double2(0), double2(-1), double2(1));
+            return vec4_geometry_fields(sign(a.x), sign(a.y), signs.extract(0), signs.extract(1));
+        }
+    }
+
+    template <bool Mix, typename T>
+    forcedinline T vec4_blend_component(T a, T b, T weight) noexcept
+    {
+        if constexpr (Mix)
+            return b * weight + a * (T(1) - weight);
+        else
+            return a + weight * (b - a);
+    }
+
+    template <bool Mix, typename T>
+    forcedinline vec4<T> vec4_blend_fields(const vec4<T>& a, const vec4<T>& b, const vec4<T>& weight) noexcept
+    {
+        return vec4_geometry_fields(vec4_blend_component<Mix>(a.x, b.x, weight.x),
+                                    vec4_blend_component<Mix>(a.y, b.y, weight.y),
+                                    vec4_blend_component<Mix>(a.z, b.z, weight.z),
+                                    vec4_blend_component<Mix>(a.w, b.w, weight.w));
+    }
+
+    template <bool Mix, typename T>
+    forcedinline vec4<T> vec4_blend_spatial_tail(const vec4<T>& a, const vec4<T>& b, const vec4<T>& weight) noexcept
+    {
+        // Preserve the scalar X dependency while the other coordinates share
+        // spatial VCL arithmetic. The formula and operation order are unchanged.
+        const auto spatial = vec4_blend_component<Mix>(a.vcl, b.vcl, weight.vcl);
+        return vec4_geometry_fields(vec4_blend_component<Mix>(a.x, b.x, weight.x),
+                                    spatial.extract(1), spatial.extract(2), spatial.extract(3));
+    }
+
+    template <typename T>
+    struct Vec4Blend<vec4<T>>
+    {
+        using D = vec4<T>;
+        static constexpr bool emulated_wide = INSTRSET < 5 && (std::is_same_v<T, float16> || std::is_same_v<T, double8>);
+        template <typename L> static constexpr bool use_lerp =
+            (vec4_scalar_geometry_v<T> && (std::is_same_v<L, T> || std::is_same_v<L, D>)) ||
+            (emulated_wide && std::is_same_v<L, T>);
+        static constexpr bool use_mix = vec4_scalar_geometry_v<T> || emulated_wide;
+
+        template <typename L>
+        static forcedinline D lerp(const D& a, const D& b, const L& weight) noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                return vec4_blend_spatial_tail<false>(a, b, D(weight));
+            else if constexpr (vec4_scalar_geometry_v<T>)
+                return D(vec4_blend_component<false>(a.vcl, b.vcl, D(weight).vcl));
+            else
+                return vec4_blend_fields<false>(a, b, D(weight));
+        }
+
+        static forcedinline D mix(const D& a, const D& b, const D& weight) noexcept
+        {
+            if constexpr (std::is_same_v<T, float>)
+            {
+                const D complement(T(1) - weight.x, T(1) - weight.y, T(1) - weight.z, T(1) - weight.w);
+                return b * weight + a * complement;
+            }
+            else if constexpr (vec4_scalar_geometry_v<T>)
+                return D(vec4_blend_component<true>(a.vcl, b.vcl, weight.vcl));
+            else
+                return vec4_blend_fields<true>(a, b, weight);
+        }
+    };
+
+    template <typename T>
+    struct Vec4Saturate<vec4<T>>
+    {
+        using D = vec4<T>;
+        static constexpr bool use =
+            (INSTRSET < 5 && (std::is_same_v<T, float16> || std::is_same_v<T, double8>)) ||
+            (vec4_native_pair_v<T> && std::is_same_v<T, float4>);
+
+        static forcedinline D apply(const D& a) noexcept
+        {
+            if constexpr (vec4_native_pair_v<T> && std::is_same_v<T, float4>)
+            {
+                using W = vec4_geometry_wide_t<T>;
+                return vec4_geometry_from_pairs<T>(max(W(0), min(W(1), W(a.x, a.y))),
+                                                   max(W(0), min(W(1), W(a.z, a.w))));
+            }
+            else
+            {
+                return vec4_geometry_fields(max(T(0), min(T(1), a.x)), max(T(0), min(T(1), a.y)),
+                                            max(T(0), min(T(1), a.z)), max(T(0), min(T(1), a.w)));
+            }
+        }
+    };
+
+    template <typename T>
+    inline constexpr bool vec4_lane_normalize_v = vec4_native_pair_v<T> && std::is_same_v<T, double2>;
+
+    // Each lane has its own norm. Preserve both the left-associated batch
+    // reduction and the distinction between reciprocal scaling and exact division.
+    template <bool ZeroFallback, bool Multiply, typename T>
+    forcedinline vec4<T> vec4_lane_normalized(const vec4<T>& a) noexcept
+    {
+        using S = Scalar_t<T>;
+        constexpr int lanes = elements_v<T>;
+        using A = std::array<S, 4 * lanes>;
+        vec4_check_coordinate_storage<T>();
+        static_assert(sizeof(A) == sizeof(vec4<T>));
+        A input, output;
+        std::memcpy(input.data(), &a.x, sizeof(input));
+        for (int i = 0; i < lanes; ++i)
+        {
+            const S x = input[i], y = input[i + lanes], z = input[i + 2 * lanes], w = input[i + 3 * lanes];
+            const S length = std::sqrt(((x * x + y * y) + z * z) + w * w);
+            const S denominator = ZeroFallback ? (length == S(0) ? Epsilon<S> : length) : length + Epsilon<S>;
+            if constexpr (Multiply)
+            {
+                const S inverse = S(1) / denominator;
+                output[i] = x * inverse;
+                output[i + lanes] = y * inverse;
+                output[i + 2 * lanes] = z * inverse;
+                output[i + 3 * lanes] = w * inverse;
+            }
+            else
+            {
+                output[i] = x / denominator;
+                output[i + lanes] = y / denominator;
+                output[i + 2 * lanes] = z / denominator;
+                output[i + 3 * lanes] = w / denominator;
+            }
+        }
+        vec4<T> result;
+        std::memcpy(static_cast<void*>(&result.x), output.data(), sizeof(output));
+        return result;
+    }
+
+    template <int Count, typename T, typename D>
+    forcedinline void vec4_copy_subvector(T& destination, const D& source) noexcept
+    {
+        vec4_check_coordinate_storage<T>();
+        static_assert(std::is_standard_layout_v<D> && std::is_trivially_copyable_v<T>);
+        static_assert(offsetof(D, x) == 0 && offsetof(D, y) == sizeof(T));
+        if constexpr (Count == 3)
+            static_assert(offsetof(D, z) == 2 * sizeof(T));
+        std::memcpy(static_cast<void*>(&destination), &source.x, Count * sizeof(T));
+    }
+
+    template <typename T>
+    forcedinline void vec4_load_components(vec4<T>& value, const T* source) noexcept
+    {
+        vec4_check_coordinate_storage<T>();
+        std::memmove(static_cast<void*>(&value.x), source, 4 * sizeof(T));
+    }
+
+    template <typename T>
+    forcedinline void vec4_store_components(const vec4<T>& value, T* destination) noexcept
+    {
+        vec4_check_coordinate_storage<T>();
+        std::memmove(destination, static_cast<const void*>(&value.x), 4 * sizeof(T));
+    }
+
+    // These VCL component types use contiguous scalar lane representations
+    // on little-endian targets. Read one lane without spilling the full vector.
+    template <typename T>
+    inline constexpr bool vec4_lane_bytes_v = std::endian::native == std::endian::little &&
+        (std::is_same_v<T, float4> || std::is_same_v<T, float8> || std::is_same_v<T, float16> ||
+         std::is_same_v<T, double2> || std::is_same_v<T, double4> || std::is_same_v<T, double8>);
+
+    template <typename T>
+    forcedinline Scalar_t<T> vec4_extract_lane(const T& component, int index) noexcept
+    {
+        static_assert(std::is_trivially_copyable_v<T> && sizeof(T) == elements_v<T> * sizeof(Scalar_t<T>));
+        Scalar_t<T> result;
+        std::memcpy(&result, reinterpret_cast<const unsigned char*>(&component) +
+                    index * sizeof(result), sizeof(result));
+        return result;
+    }
+
+    template <int Index, typename D>
+    forcedinline decltype(auto) vec4_coordinate(D& value) noexcept
+    {
+        static_assert(Index >= 0 && Index < 4);
+        if constexpr (Index == 0)
+            return (value.x);
+        else if constexpr (Index == 1)
+            return (value.y);
+        else if constexpr (Index == 2)
+            return (value.z);
+        else
+            return (value.w);
+    }
+
+    // Select scalar spatial coordinates in a native VCL register, then copy
+    // exactly the active coordinates into the existing result layout.
+    template <typename Out, int... A, typename T>
+    forcedinline Out vec4_spatial_gather(const vec4<T>& value) noexcept
+    {
+        constexpr std::size_t count = sizeof...(A);
+        static_assert(count == 2 || count == 3);
+        static_assert(((A >= 0 && A < 4) && ...));
+        static_assert(std::is_standard_layout_v<Out> && std::is_floating_point_v<T>);
+        static_assert(offsetof(Out, x) == 0 && offsetof(Out, y) == sizeof(T));
+        if constexpr (count == 3)
+            static_assert(offsetof(Out, z) == 2 * sizeof(T));
+        static_assert(sizeof(Out) >= count * sizeof(T));
+
+        constexpr auto indices = [] {
+            std::array<int, 4> result{-1, -1, -1, -1};
+            std::size_t i = 0;
+            ((result[i++] = A), ...);
+            return result;
+        }();
+        const auto coordinates = permute4<indices[0], indices[1], indices[2], indices[3]>(value.vcl);
+        Out result;
+        std::memcpy(static_cast<void*>(&result.x), &coordinates, count * sizeof(T));
+        return result;
+    }
+
+    template <typename T, int A0, int A1>
+    inline constexpr bool vec4_spatial_gather2_v =
+        (INSTRSET < 5 && std::is_same_v<T, float> &&
+            ((A0 == 0 && A1 >= 2) || (A1 == 0 && A0 >= 2))) ||
+        (INSTRSET < 5 && std::is_same_v<T, double> && A0 % 2 == 0 && A1 % 2 == 0) ||
+        (INSTRSET >= 8 && std::is_same_v<T, float> && A0 == A1 && A0 != 0);
+
+    template <typename T, int A0, int A1, int A2>
+    inline constexpr bool vec4_spatial_gather3_v =
+        std::is_same_v<T, float> ||
+        (INSTRSET < 5 && std::is_same_v<T, double> &&
+            !(A0 >= 1 && A1 == 1 && A2 >= 2) &&
+            // The permutations with two Y coordinates and Z are faster with scalar component selection.
+            !((A0 == 1 && A1 == 2 && A2 == 1) || (A0 == 2 && A1 == 1 && A2 == 1))) ||
+        (INSTRSET >= 8 && std::is_same_v<T, double> && (A0 == A1 || A0 == A2 || A1 == A2));
+
+    // The blend selects the last replacement per coordinate, so both repeated
+    // indices and by-value arguments that originally alias the vector retain
+    // the indexed setter's overwrite order.
+    template <int Index, int... A>
+    constexpr int vec4_set_blend_index() noexcept
+    {
+        constexpr std::array<int, sizeof...(A)> indices{A...};
+        int selected = Index;
+        for (std::size_t i = 0; i < indices.size(); ++i)
+            if (indices[i] == Index)
+                selected = 4 + static_cast<int>(i);
+        return selected;
+    }
+
+    template <int... A, typename T, typename... Args>
+    forcedinline void vec4_set_spatial_blend(vec4<T>& value, Args... args) noexcept
+    {
+        static_assert(((A >= 0 && A < 4) && ...));
+        const std::array<T, 4> replacements{args...};
+        using V = Vector_t<T, 4>;
+        const V incoming(replacements[0], replacements[1], replacements[2], replacements[3]);
+        value.vcl = blend4<vec4_set_blend_index<0, A...>(), vec4_set_blend_index<1, A...>(),
+                           vec4_set_blend_index<2, A...>(), vec4_set_blend_index<3, A...>()>(value.vcl, incoming);
+    }
+
+    template <rounding_direction Direction, typename T>
+    inline constexpr bool vec4_rounding_v = component_emulated_double_rounding_v<T> ||
+        (INSTRSET >= 8 && (std::is_same_v<T, float4> ||
+            (std::is_same_v<T, double2> && Direction == rounding_direction::toward_zero)));
+
+    template <rounding_direction Direction, typename T>
+    forcedinline vec4<T> vec4_rounding(const vec4<T>& a) noexcept
+    {
+        if constexpr (component_emulated_double_rounding_v<T>)
+        {
+            // Share the range check across all four coordinates when it reduces
+            // the overhead of emulated double4 floor and ceil.
+            if constexpr (std::is_same_v<T, double4> && Direction != rounding_direction::toward_zero)
+            {
+                const T limit(2147483648.0);
+                if (horizontal_and((abs(a.x) < limit) & (abs(a.y) < limit) &
+                                   (abs(a.z) < limit) & (abs(a.w) < limit)))
+                    return {component_round_int32<Direction>(a.x), component_round_int32<Direction>(a.y),
+                            component_round_int32<Direction>(a.z), component_round_int32<Direction>(a.w)};
+                return {component_scalar_rounding<Direction>(a.x), component_scalar_rounding<Direction>(a.y),
+                        component_scalar_rounding<Direction>(a.z), component_scalar_rounding<Direction>(a.w)};
+            }
+            else
+                return {component_guarded_round_int32<Direction>(a.x), component_guarded_round_int32<Direction>(a.y),
+                        component_guarded_round_int32<Direction>(a.z), component_guarded_round_int32<Direction>(a.w)};
+        }
+        else
+        {
+            // Round pairs of independent coordinates using native wide vectors.
+            using Wide = Vector_t<Scalar_t<T>, 2 * elements_v<T>>;
+            const Wide xy = component_native_rounding<Direction>(Wide(a.x, a.y));
+            const Wide zw = component_native_rounding<Direction>(Wide(a.z, a.w));
+            return {xy.get_low(), xy.get_high(), zw.get_low(), zw.get_high()};
+        }
+    }
+
+    template <typename T>
+    inline constexpr bool vec4_transcendental_v = component_emulated_double_rounding_v<T> ||
+        (INSTRSET >= 8 && std::is_same_v<T, double2>);
+
+    template <typename T, typename Operation, typename... B>
+    forcedinline vec4<T> vec4_transcendental(const vec4<T>& a, Operation operation, const B&... b) noexcept
+    {
+        if constexpr (component_emulated_double_rounding_v<T>)
+        {
+            return {component_scalar_transcendental(a.x, operation, b.x...),
+                    component_scalar_transcendental(a.y, operation, b.y...),
+                    component_scalar_transcendental(a.z, operation, b.z...),
+                    component_scalar_transcendental(a.w, operation, b.w...)};
+        }
+        else
+        {
+            // Pair independent coordinates at the native four-double width.
+            const double4 xy = operation(double4(a.x, a.y), double4(b.x, b.y)...);
+            const double4 zw = operation(double4(a.z, a.w), double4(b.z, b.w)...);
+            return {xy.get_low(), xy.get_high(), zw.get_low(), zw.get_high()};
+        }
+    }
+} // namespace dex::detail
+#endif // GFXMATH_VEC4

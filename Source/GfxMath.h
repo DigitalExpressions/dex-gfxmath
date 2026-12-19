@@ -661,10 +661,21 @@ namespace dex
     {
         return max(lo, min(hi, value));
     }
+    namespace detail
+    {
+        template <typename T> struct Vec4Saturate
+        {
+            static constexpr bool use = false;
+        };
+    }
+
     /// @brief Clamp each value or native lane to the inclusive interval [0, 1].
     template <typename T> constexpr forcedinline T saturate(T v)
     {
-        return clamp(v, T(0), T(1));
+        if constexpr (detail::Vec4Saturate<T>::use)
+            return detail::Vec4Saturate<T>::apply(v);
+        else
+            return clamp(v, T(0), T(1));
     }
     /// @brief Remove the fractional part by rounding toward zero, independently in each native lane.
     template <typename T> constexpr forcedinline T trunc(T a)
@@ -749,6 +760,11 @@ namespace dex
             template <typename L> static constexpr bool use_lerp = false;
             static constexpr bool use_mix = false;
         };
+        template <typename T> struct Vec4Blend
+        {
+            template <typename L> static constexpr bool use_lerp = false;
+            static constexpr bool use_mix = false;
+        };
     }
 
     /// @brief Return a + t * (b - a); interpolation also permits extrapolation outside [0, 1].
@@ -756,6 +772,8 @@ namespace dex
     {
         if constexpr (detail::Vec3Blend<T>::template use_lerp<L>)
             return detail::Vec3Blend<T>::lerp(a, b, t);
+        else if constexpr (detail::Vec4Blend<T>::template use_lerp<L>)
+            return detail::Vec4Blend<T>::lerp(a, b, t);
         else
             return a + t * (b - a);
     }
@@ -771,6 +789,8 @@ namespace dex
     {
         if constexpr (detail::Vec3Blend<T>::use_mix)
             return detail::Vec3Blend<T>::mix(a, b, mix);
+        else if constexpr (detail::Vec4Blend<T>::use_mix)
+            return detail::Vec4Blend<T>::mix(a, b, mix);
         else
             return b * mix + a * (1.0f - mix);
     }
@@ -786,10 +806,21 @@ namespace dex
             return horizontal_add(v);
         }
     }
+    namespace detail
+    {
+        template <typename T> struct Vec4Dot
+        {
+            static constexpr bool use = false;
+        };
+    }
+
     /// @brief Multiply scalar/native inputs and sum the native lanes into one scalar result.
     template <typename T> constexpr forcedinline auto dot(T a, T b)
     {
-        return hadd(a * b);
+        if constexpr (detail::Vec4Dot<T>::use)
+            return detail::Vec4Dot<T>::apply(a, b);
+        else
+            return hadd(a * b);
     }
 
     /// @brief Copy selected source array elements to destination while preserving unselected elements.
@@ -1155,31 +1186,31 @@ namespace dex
 
     /// @brief Return zero XYZ with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4Zero(T(w) = T(0)) { return vec4<T>{0, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4Zero(T(w) = T(0)) { return vec4<T>{0, 0, 0, w}; };
     /// @brief Return positive X direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4PosX(T(w) = T(0)) { return vec4<T>{1, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosX(T(w) = T(0)) { return vec4<T>{1, 0, 0, w}; };
     /// @brief Return positive Y direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4PosY(T(w) = T(0)) { return vec4<T>{0, 1, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosY(T(w) = T(0)) { return vec4<T>{0, 1, 0, w}; };
     /// @brief Return positive Z direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4PosZ(T(w) = T(0)) { return vec4<T>{0, 0, 1, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosZ(T(w) = T(0)) { return vec4<T>{0, 0, 1, w}; };
     /// @brief Return zero XYZ and W, defaulting to positive one.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4PosW(T(w) = T(1)) { return vec4<T>{0, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosW(T(w) = T(1)) { return vec4<T>{0, 0, 0, w}; };
     /// @brief Return negative X direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4NegX(T(w) = T(0)) { return vec4<T>{-1, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegX(T(w) = T(0)) { return vec4<T>{-1, 0, 0, w}; };
     /// @brief Return negative Y direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4NegY(T(w) = T(0)) { return vec4<T>{0, -1, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegY(T(w) = T(0)) { return vec4<T>{0, -1, 0, w}; };
     /// @brief Return negative Z direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4NegZ(T(w) = T(0)) { return vec4<T>{0, 0, -1, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegZ(T(w) = T(0)) { return vec4<T>{0, 0, -1, w}; };
     /// @brief Return zero XYZ and W, defaulting to negative one.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> const vec4<T> vec4NegW(T(w) = T(-1)) { return vec4<T>{0, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegW(T(w) = T(-1)) { return vec4<T>{0, 0, 0, w}; };
 
     /// @brief Deterministic noncryptographic hash from 1 input component(s) to 4 output component(s).
     /// @note Native component lanes are independent; truncation-based fractions may be negative.
@@ -2787,31 +2818,74 @@ namespace dex
         forcedinline void setB10(float channel) { b10 = (std::bit_cast<uint32_t>(channel + 1) & 0x007fe000u) >> 13; }
 
         /// @brief Construct a zero vector in every coordinate and independent lane.
-        constexpr vec4() : x(0), y(0), z(0), w(0) {}
+        constexpr forcedinline vec4() : x(0), y(0), z(0), w(0)
+        {
+            if constexpr (detail::vec4_component_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+        }
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
-        constexpr vec4(T v) : x(v), y(v), z(v), w(v) {}
+        constexpr forcedinline vec4(T v)
+            : x(detail::copy_component(v)), y(detail::copy_component(v)),
+              z(detail::copy_component(v)), w(detail::copy_component(v))
+        {
+            if constexpr (detail::vec4_component_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+        }
         /// @brief Broadcast the supplied value to every coordinate and, for a scalar input, every SIMD lane.
         template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true>
-        constexpr vec4(Scalar v) : x(v), y(v), z(v), w(v)
+        constexpr forcedinline vec4(Scalar v) : x(v), y(v), z(v), w(v)
         {
         }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(T x, T y, T z, T w = {}) : x(x), y(y), z(z), w(w) {}
+        constexpr forcedinline vec4(T x, T y, T z, T w = {})
+            : x(detail::copy_component(x)), y(detail::copy_component(y)),
+              z(detail::copy_component(z)), w(detail::copy_component(w))
+        {
+            if constexpr (detail::vec4_component_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+        }
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(T x, T y, const vec2<T> v2) : x(x), y(y), z(v2.x), w(v2.y) {}
+        constexpr forcedinline vec4(T x, T y, const vec2<T> v2)
+            : x(detail::copy_component(x)), y(detail::copy_component(y)),
+              z(detail::copy_component(v2.x)), w(detail::copy_component(v2.y))
+        {
+            if constexpr (detail::vec4_native_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+        }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(T x, const vec2<T> v2, T w) : x(x), y(v2.x), z(v2.y), w(w) {}
+        constexpr forcedinline vec4(T x, const vec2<T> v2, T w)
+            : x(detail::copy_component(x)), y(detail::copy_component(v2.x)),
+              z(detail::copy_component(v2.y)), w(detail::copy_component(w))
+        {
+            if constexpr (detail::vec4_native_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+        }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(const vec2<T> v2, T z = {}, T w = {}) : x(v2.x), y(v2.y), z(z), w(w) {}
+        constexpr forcedinline vec4(const vec2<T> v2, T z = {}, T w = {}) : vec4(v2.x, v2.y, z, w) {}
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(const vec2<T> v1, const vec2<T> v2) : x(v1.x), y(v1.y), z(v2.x), w(v2.y) {}
+        constexpr forcedinline vec4(const vec2<T> v1, const vec2<T> v2) : vec4(v1.x, v1.y, v2.x, v2.y) {}
 #endif
 #if defined(GFXMATH_VEC3) || defined(GFXMATH_ALL)
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(T x, const vec3<T> v3) : x(x), y(v3.x), z(v3.y), w(v3.z) {}
+        constexpr forcedinline vec4(T x, const vec3<T> v3) : vec4(x, v3.x, v3.y, v3.z) {}
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
-        constexpr vec4(const vec3<T> v3, T w = {}) : x(v3.x), y(v3.y), z(v3.z), w(w) {}
+        constexpr forcedinline vec4(const vec3<T> v3, T w = {})
+            : x(detail::copy_component(v3.x)), y(detail::copy_component(v3.y)),
+              z(detail::copy_component(v3.z)), w(detail::copy_component(w))
+        {
+            if constexpr (detail::vec4_native_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+            if constexpr (detail::vec4_emulated_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_copy_subvector<3>(this->x, v3);
+        }
         /// @brief Append W to a packed or padded XYZ vector.
         template <vec3_layout Layout>
             requires (Layout != vec3_layout::legacy)
@@ -2819,37 +2893,72 @@ namespace dex
 #endif
         /// @brief Construct a scalar-component spatial vector from its native four-coordinate VCL representation.
         template <typename Q = T, typename std::enable_if_t<std::is_arithmetic_v<Q>, bool> = true>
-        constexpr vec4(const Vector_t<Q, 4> v) : vcl(v)
+        constexpr forcedinline vec4(const Vector_t<Q, 4> v) : vcl(v)
         {
         }
         /// @brief Copy compatible coordinates, converting scalar precision or broadcasting scalar coordinates when
         /// needed.
-        constexpr vec4(const vec4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
-        constexpr vec4& operator=(const vec4&) = default;
+        constexpr forcedinline vec4(const vec4& v)
+            : x(detail::copy_component(v.x)), y(detail::copy_component(v.y)),
+              z(detail::copy_component(v.z)), w(detail::copy_component(v.w))
+        {
+            if constexpr (detail::vec4_component_pair_v<T> || detail::emulated_component_v<T>)
+                if (!std::is_constant_evaluated())
+                {
+                    detail::vec4_check_coordinate_storage<T>();
+                    std::memcpy(static_cast<void*>(&x), &v.x, 4 * sizeof(T));
+                }
+        }
+        constexpr forcedinline vec4& operator=(const vec4&) = default;
         /// @brief Copy compatible coordinates, converting scalar precision or broadcasting scalar coordinates when
         /// needed.
         template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true>
-        constexpr vec4(const vec4<Scalar>& v) : x(v.x), y(v.y), z(v.z), w(v.w)
+        constexpr forcedinline vec4(const vec4<Scalar>& v) : x(v.x), y(v.y), z(v.z), w(v.w)
         {
         }
         /// @brief Construct from the coordinate-array storage wrapper.
-        constexpr vec4(const Value& v) : value(v) {}
+        constexpr forcedinline vec4(const Value& v) : value(v)
+        {
+            if constexpr (detail::vec4_component_pair_v<T> || detail::emulated_component_v<T>)
+                if (!std::is_constant_evaluated())
+                    std::memcpy(value._, v._, 4 * sizeof(T));
+        }
         /// @brief Copy compatible coordinates, converting scalar precision or broadcasting scalar coordinates when
         /// needed.
         template <typename FP,
             typename std::enable_if_t<!std::is_same_v<T, FP> && std::is_floating_point_v<T> && std::is_floating_point_v<FP>, bool> = true>
-        constexpr vec4(const vec4<FP>& v) : x(T(v.x)), y(T(v.y)), z(T(v.z)), w(T(v.w))
+        constexpr forcedinline vec4(const vec4<FP>& v) : x(T(v.x)), y(T(v.y)), z(T(v.z)), w(T(v.w))
         {
         }
         /// @brief Construct from exactly 4 coordinate objects in memory.
         /// @pre v points to at least 4 readable T objects.
         template <typename Q, typename std::enable_if_t<std::is_same_v<Q, T>, bool> = true>
-        constexpr vec4(const Q* v) : x(v[0]), y(v[1]), z(v[2]), w(v[3])
+        constexpr forcedinline vec4(const Q* v)
+            : x(detail::copy_component(v[0])), y(detail::copy_component(v[1])),
+              z(detail::copy_component(v[2])), w(detail::copy_component(v[3]))
         {
+            if constexpr (detail::vec4_native_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                    detail::vec4_store_component_pairs(*this);
+            if constexpr (detail::vec4_emulated_pair_v<T>)
+                if (!std::is_constant_evaluated())
+                {
+                    detail::vec4_check_coordinate_storage<T>();
+                    std::memcpy(static_cast<void*>(&x), v, 4 * sizeof(T));
+                }
         }
 
         /// @brief Return a copy of XYZ with W replaced by ww in every independent lane.
-        forcedinline vec4 withW(T ww) const noexcept { return {x, y, z, ww}; }
+        forcedinline vec4 withW(T ww) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+            {
+                auto coordinates = vcl;
+                coordinates.insert(3, ww);
+                return vec4(coordinates);
+            }
+            else return {x, y, z, ww};
+        }
 
         /// @brief Replace one independent spatial SIMD lane; scalar-component vectors replace the whole value.
         /// @pre index is a valid zero-based independent lane index; use zero for a scalar-component vector.
@@ -2870,7 +2979,10 @@ namespace dex
         /// @pre index is a valid zero-based independent lane index; use zero for a scalar-component vector.
         forcedinline vec4<Scalar> extract(int index) const
         {
-            if constexpr (elements_v<T> > 1)
+            if constexpr (detail::vec4_lane_bytes_v<T>)
+                return {detail::vec4_extract_lane(x, index), detail::vec4_extract_lane(y, index),
+                        detail::vec4_extract_lane(z, index), detail::vec4_extract_lane(w, index)};
+            else if constexpr (elements_v<T> > 1)
                 return {x.extract(index), y.extract(index), z.extract(index), w.extract(index)};
             else
                 return *this;
@@ -2878,7 +2990,15 @@ namespace dex
 
         /// @brief Copy one independent spatial lane, as extract(index) does; this is not coordinate indexing.
         /// @pre index is a valid zero-based lane index.
-        forcedinline vec4<Scalar> operator[](int index) const { return extract(index); }
+        forcedinline vec4<Scalar> operator[](int index) const
+        {
+            // The component extraction path avoids additional temporary copies
+            // when indexing these emulated 256-bit components.
+            if constexpr (INSTRSET < 5 && (std::is_same_v<T, float8> || std::is_same_v<T, double4>))
+                return {x.extract(index), y.extract(index), z.extract(index), w.extract(index)};
+            else
+                return extract(index);
+        }
 
         /// @brief Append the argument's independent lanes after this vector's lanes in every coordinate.
         template <typename Q = T,
@@ -2925,7 +3045,15 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec4& operator+=(const vec4 v) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                *this = detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs + rhs; });
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                *this = detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs + rhs; });
+            }
+            else if constexpr (elements_v<T> == 1 && !std::is_same_v<T, double>)
             {
                 vcl += v.vcl;
             }
@@ -2943,7 +3071,15 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec4& operator-=(const vec4 v) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                *this = detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs - rhs; });
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                *this = detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs - rhs; });
+            }
+            else if constexpr (elements_v<T> == 1 && !std::is_same_v<T, double>)
             {
                 vcl -= v.vcl;
             }
@@ -2961,7 +3097,15 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec4& operator*=(const vec4 v) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                *this = detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs * rhs; });
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                *this = detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs * rhs; });
+            }
+            else if constexpr (elements_v<T> == 1 && !std::is_same_v<T, double>)
             {
                 vcl *= v.vcl;
             }
@@ -2979,7 +3123,11 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec4& operator/=(const vec4 v) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_native_pair_v<T>)
+            {
+                *this = detail::vec4_wide_divide(*this, v);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 vcl /= v.vcl;
             }
@@ -2996,7 +3144,19 @@ namespace dex
         /// @brief Add corresponding coordinates independently in every SIMD lane.
         forcedinline vec4 operator+(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                return detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs + rhs; });
+            }
+            else if constexpr (std::is_same_v<T, double>)
+            {
+                return detail::vec4_geometry_fields(x + v.x, y + v.y, z + v.z, w + v.w);
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                return detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs + rhs; });
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return vcl + v.vcl;
             }
@@ -3008,7 +3168,19 @@ namespace dex
         /// @brief Subtract corresponding coordinates independently in every SIMD lane.
         forcedinline vec4 operator-(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                return detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs - rhs; });
+            }
+            else if constexpr (std::is_same_v<T, double>)
+            {
+                return detail::vec4_geometry_fields(x - v.x, y - v.y, z - v.z, w - v.w);
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                return detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs - rhs; });
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return vcl - v.vcl;
             }
@@ -3020,7 +3192,11 @@ namespace dex
         /// @brief Negate every coordinate in every independent lane.
         forcedinline vec4 operator-() const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+            {
+                return detail::vec4_geometry_fields(-x, -y, -z, -w);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return -vcl;
             }
@@ -3032,7 +3208,19 @@ namespace dex
         /// @brief Multiply corresponding coordinates independently in every SIMD lane.
         forcedinline vec4 operator*(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+            {
+                return detail::vec4_spatial_arithmetic_tail(*this, v, [](auto lhs, auto rhs) { return lhs * rhs; });
+            }
+            else if constexpr (std::is_same_v<T, double>)
+            {
+                return detail::vec4_geometry_fields(x * v.x, y * v.y, z * v.z, w * v.w);
+            }
+            else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            {
+                return detail::vec4_pair_arithmetic(*this, v, [](auto lhs, auto rhs) { return lhs * rhs; });
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return vcl * v.vcl;
             }
@@ -3044,7 +3232,11 @@ namespace dex
         /// @brief Divide corresponding coordinates independently in every SIMD lane.
         forcedinline vec4 operator/(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_native_pair_v<T>)
+            {
+                return detail::vec4_wide_divide(*this, v);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return vcl / v.vcl;
             }
@@ -3142,7 +3334,9 @@ namespace dex
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
         forcedinline BoolType<T> greaterThan(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                return to_bits(vcl > v.vcl) == 15;
+            else if constexpr (elements_v<T> == 1)
             {
                 return horizontal_and(vcl > v.vcl);
             }
@@ -3155,7 +3349,9 @@ namespace dex
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
         forcedinline BoolType<T> greaterThanOrEquals(const vec4 v) const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                return to_bits(vcl >= v.vcl) == 15;
+            else if constexpr (elements_v<T> == 1)
             {
                 return horizontal_and(vcl >= v.vcl);
             }
@@ -3222,6 +3418,9 @@ namespace dex
         /// @param mask Coordinate bits 1, 2, 4, and 8 select X, Y, Z, and W; an empty selection returns true.
         forcedinline BoolType<T> greaterThan(const vec4 v, int mask) const noexcept
         {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return detail::vec4_masked_predicate(*this, v, mask, [](auto lhs, auto rhs) { return lhs > rhs; });
+
             BoolType<T> result(true);
             if ((mask & 1) != 0)
             {
@@ -3247,6 +3446,9 @@ namespace dex
         /// @param mask Coordinate bits 1, 2, 4, and 8 select X, Y, Z, and W; an empty selection returns true.
         forcedinline BoolType<T> greaterThanOrEquals(const vec4 v, int mask) const noexcept
         {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return detail::vec4_masked_predicate(*this, v, mask, [](auto lhs, auto rhs) { return lhs >= rhs; });
+
             BoolType<T> result(true);
             if ((mask & 1) != 0)
             {
@@ -3272,6 +3474,9 @@ namespace dex
         /// @param mask Coordinate bits 1, 2, 4, and 8 select X, Y, Z, and W; an empty selection returns true.
         forcedinline BoolType<T> lessThan(const vec4 v, int mask) const noexcept
         {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return detail::vec4_masked_predicate(*this, v, mask, [](auto lhs, auto rhs) { return lhs < rhs; });
+
             BoolType<T> result(true);
             if ((mask & 1) != 0)
             {
@@ -3297,6 +3502,9 @@ namespace dex
         /// @param mask Coordinate bits 1, 2, 4, and 8 select X, Y, Z, and W; an empty selection returns true.
         forcedinline BoolType<T> lessThanOrEquals(const vec4 v, int mask) const noexcept
         {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return detail::vec4_masked_predicate(*this, v, mask, [](auto lhs, auto rhs) { return lhs <= rhs; });
+
             BoolType<T> result(true);
             if ((mask & 1) != 0)
             {
@@ -3335,11 +3543,12 @@ namespace dex
         {
             if constexpr (elements_v<T> == 1)
             {
-                auto a1 = permute4<1, 2, 0, V_DC>(vcl);
-                auto b1 = permute4<1, 2, 0, V_DC>(v.vcl);
-                auto a2 = permute4<2, 0, 1, V_DC>(vcl);
-                auto b2 = permute4<2, 0, 1, V_DC>(v.vcl);
-                return vec4(a1 * b2 - a2 * b1);
+                if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                {
+                    return detail::vec4_geometry_fields(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x, T(0));
+                }
+                else
+                    return detail::vec4_spatial_cross(*this, v);
             }
             else
             {
@@ -3350,7 +3559,11 @@ namespace dex
         /// @brief Sum all spatial coordinates separately within each independent lane.
         forcedinline T sum() const noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (detail::vec4_scalar_geometry_v<T> && INSTRSET >= 8)
+            {
+                return (x + z) + (y + w);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 return horizontal_add(vcl);
             }
@@ -3362,27 +3575,64 @@ namespace dex
         /// @brief Multiply all spatial coordinates separately within each independent lane.
         forcedinline T prod() const noexcept { return x * y * z * w; }
         /// @brief Return the Euclidean norm separately within each independent lane; W participates.
-        forcedinline T length() const noexcept { return sqrt(dot(*this)); }
+        forcedinline T length() const noexcept
+        {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return sqrt(detail::vec4_scalar_squared(x, y, z, w));
+            else
+                return sqrt(dot(*this));
+        }
         /// @brief Return the squared coordinate norm separately within each independent lane; W participates.
-        forcedinline T lengthSquared() const noexcept { return dot(*this); }
+        forcedinline T lengthSquared() const noexcept
+        {
+            if constexpr (detail::vec4_scalar_geometry_v<T> && INSTRSET >= 8)
+                return detail::vec4_scalar_squared(x, y, z, w);
+            else
+                return dot(*this);
+        }
         /// @brief Return the norm of the coordinate difference to v, separately in every independent lane.
-        forcedinline T distance(const vec4<T> v) const noexcept { return (*this - v).length(); }
+        forcedinline T distance(const vec4<T> v) const noexcept
+        {
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                return sqrt(detail::vec4_scalar_squared(x - v.x, y - v.y, z - v.z, w - v.w));
+            else
+                return (*this - v).length();
+        }
         /// @brief Return the squared norm of the coordinate difference to v, separately in every independent lane.
-        forcedinline T distanceSquared(const vec4<T> v) const noexcept { return (*this - v).lengthSquared(); }
+        forcedinline T distanceSquared(const vec4<T> v) const noexcept
+        {
+            if constexpr (std::is_same_v<T, double>)
+                return vec4<T>(vcl - v.vcl).lengthSquared();
+            else
+                return (*this - v).lengthSquared();
+        }
         /// @brief Divide in place by length plus scalar epsilon; return this vector by reference. Zero remains
         /// zero.
         forcedinline vec4& normalize() noexcept
         {
-            auto lr = 1.0f / (length() + Epsilon<Scalar>);
-            *this *= lr;
+            if constexpr (detail::vec4_scalar_geometry_v<T> || detail::vec4_lane_normalize_v<T>)
+                *this = normalized();
+            else
+            {
+                auto lr = 1.0f / (length() + Epsilon<Scalar>);
+                *this *= lr;
+            }
             return *this;
         }
         /// @brief Return a copy divided by length plus scalar epsilon; nonzero results are slightly shorter than
         /// unit length.
         forcedinline vec4 normalized() const noexcept
         {
-            auto lr = 1.0f / (length() + Epsilon<Scalar>);
-            return *this * lr;
+            if constexpr (detail::vec4_lane_normalize_v<T>)
+                return detail::vec4_lane_normalized<false, true>(*this);
+            else
+            {
+                auto lr = 1.0f / (length() + Epsilon<Scalar>);
+                if constexpr (detail::vec4_scalar_geometry_v<T>)
+                    return detail::vec4_geometry_fields(x * lr, y * lr, z * lr, w * lr);
+                else
+                    return *this * lr;
+            }
         }
         /// @brief Normalize in place using the actual length, replacing only zero length with epsilon; return this
         /// vector by reference.
@@ -3390,22 +3640,47 @@ namespace dex
         {
             auto len = length();
             auto lr = 1.0f / select(len == T(0), T(Epsilon<Scalar>), len);
-            *this *= lr;
+            if constexpr (detail::vec4_scalar_geometry_v<T>)
+                *this = detail::vec4_geometry_fields(x * lr, y * lr, z * lr, w * lr);
+            else
+                *this *= lr;
             return *this;
         }
         /// @brief Return a normalized copy using the actual length, replacing only zero length with epsilon.
         forcedinline vec4 normalizedx() const noexcept
         {
-            auto len = length();
-            return *this / select(len == T(0), T(Epsilon<Scalar>), len);
+            if constexpr (detail::vec4_lane_normalize_v<T>)
+                return detail::vec4_lane_normalized<true, false>(*this);
+            else
+            {
+                const auto len = length();
+                const auto denominator = select(len == T(0), T(Epsilon<Scalar>), len);
+                if constexpr (detail::vec4_scalar_geometry_v<T>)
+                    return detail::vec4_geometry_fields(x / denominator, y / denominator, z / denominator, w / denominator);
+                else
+                    return *this / denominator;
+            }
         }
         /// @brief Return linear interpolation toward targetvec; val is not clamped and this vector is not modified.
-        forcedinline vec4<T> lerp(const vec4<T> targetvec, T val) noexcept { return *this + val * (targetvec - *this); }
+        forcedinline vec4<T> lerp(const vec4<T> targetvec, T val) noexcept
+        {
+            if constexpr (detail::Vec4Blend<vec4>::template use_lerp<T>)
+                return detail::Vec4Blend<vec4>::lerp(*this, targetvec, val);
+            else
+                return *this + val * (targetvec - *this);
+        }
         /// @brief Return linear interpolation toward targetvec followed by normalization without nonzero-length
         /// epsilon bias.
         forcedinline vec4<T> nlerp(const vec4<T> targetvec, T val) noexcept
         {
-            vec4<T> vec = *this + val * (targetvec - *this);
+            vec4<T> vec = [&] {
+                if constexpr (std::is_same_v<T, double> || (INSTRSET >= 8 && std::is_same_v<T, float>))
+                    return detail::vec4_blend_fields<false>(*this, targetvec, vec4<T>(val));
+                else if constexpr (std::is_same_v<T, float>)
+                    return detail::Vec4Blend<vec4>::lerp(*this, targetvec, val);
+                else
+                    return *this + val * (targetvec - *this);
+            }();
             vec.normalizex();
             return vec;
         }
@@ -3608,1323 +3883,1323 @@ namespace dex
 #endif
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Return the (x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xx() const noexcept { return { x, x }; }
+		forcedinline vec2<T> xx() const noexcept { return get<0, 0>(); }
         /// @brief Return the (a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> aa() const noexcept { return { a, a }; }
+        forcedinline vec2<T> aa() const noexcept { return get<3, 3>(); }
         /// @brief Return the (x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xy() const noexcept { return { x, y }; }
+		forcedinline vec2<T> xy() const noexcept { return get<0, 1>(); }
         /// @brief Return the (a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ar() const noexcept { return { a, r }; }
+        forcedinline vec2<T> ar() const noexcept { return get<3, 0>(); }
         /// @brief Return the (x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xz() const noexcept { return { x, z }; }
+		forcedinline vec2<T> xz() const noexcept { return get<0, 2>(); }
         /// @brief Return the (a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ag() const noexcept { return { a, g }; }
+        forcedinline vec2<T> ag() const noexcept { return get<3, 1>(); }
         /// @brief Return the (x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> xw() const noexcept { return { x, w }; }
+		forcedinline vec2<T> xw() const noexcept { return get<0, 3>(); }
         /// @brief Return the (a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ab() const noexcept { return { a, b }; }
+        forcedinline vec2<T> ab() const noexcept { return get<3, 2>(); }
         /// @brief Return the (y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yx() const noexcept { return { y, x }; }
+		forcedinline vec2<T> yx() const noexcept { return get<1, 0>(); }
         /// @brief Return the (r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ra() const noexcept { return { r, a }; }
+        forcedinline vec2<T> ra() const noexcept { return get<0, 3>(); }
         /// @brief Return the (y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yy() const noexcept { return { y, y }; }
+		forcedinline vec2<T> yy() const noexcept { return get<1, 1>(); }
         /// @brief Return the (r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rr() const noexcept { return { r, r }; }
+        forcedinline vec2<T> rr() const noexcept { return get<0, 0>(); }
         /// @brief Return the (y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yz() const noexcept { return { y, z }; }
+		forcedinline vec2<T> yz() const noexcept { return get<1, 2>(); }
         /// @brief Return the (r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rg() const noexcept { return { r, g }; }
+        forcedinline vec2<T> rg() const noexcept { return get<0, 1>(); }
         /// @brief Return the (y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> yw() const noexcept { return { y, w }; }
+		forcedinline vec2<T> yw() const noexcept { return get<1, 3>(); }
         /// @brief Return the (r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> rb() const noexcept { return { r, b }; }
+        forcedinline vec2<T> rb() const noexcept { return get<0, 2>(); }
         /// @brief Return the (z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zx() const noexcept { return { z, x }; }
+		forcedinline vec2<T> zx() const noexcept { return get<2, 0>(); }
         /// @brief Return the (g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ga() const noexcept { return { g, a }; }
+        forcedinline vec2<T> ga() const noexcept { return get<1, 3>(); }
         /// @brief Return the (z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zy() const noexcept { return { z, y }; }
+		forcedinline vec2<T> zy() const noexcept { return get<2, 1>(); }
         /// @brief Return the (g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gr() const noexcept { return { g, r }; }
+        forcedinline vec2<T> gr() const noexcept { return get<1, 0>(); }
         /// @brief Return the (z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zz() const noexcept { return { z, z }; }
+		forcedinline vec2<T> zz() const noexcept { return get<2, 2>(); }
         /// @brief Return the (g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gg() const noexcept { return { g, g }; }
+        forcedinline vec2<T> gg() const noexcept { return get<1, 1>(); }
         /// @brief Return the (z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> zw() const noexcept { return { z, w }; }
+		forcedinline vec2<T> zw() const noexcept { return get<2, 3>(); }
         /// @brief Return the (g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> gb() const noexcept { return { g, b }; }
+        forcedinline vec2<T> gb() const noexcept { return get<1, 2>(); }
         /// @brief Return the (w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> wx() const noexcept { return { w, x }; }
+		forcedinline vec2<T> wx() const noexcept { return get<3, 0>(); }
         /// @brief Return the (b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> ba() const noexcept { return { b, a }; }
+        forcedinline vec2<T> ba() const noexcept { return get<2, 3>(); }
         /// @brief Return the (w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> wy() const noexcept { return { w, y }; }
+		forcedinline vec2<T> wy() const noexcept { return get<3, 1>(); }
         /// @brief Return the (b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> br() const noexcept { return { b, r }; }
+        forcedinline vec2<T> br() const noexcept { return get<2, 0>(); }
         /// @brief Return the (w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> wz() const noexcept { return { w, z }; }
+		forcedinline vec2<T> wz() const noexcept { return get<3, 2>(); }
         /// @brief Return the (b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> bg() const noexcept { return { b, g }; }
+        forcedinline vec2<T> bg() const noexcept { return get<2, 1>(); }
         /// @brief Return the (w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec2<T> ww() const noexcept { return { w, w }; }
+		forcedinline vec2<T> ww() const noexcept { return get<3, 3>(); }
         /// @brief Return the (b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec2<T> bb() const noexcept { return { b, b }; }
+        forcedinline vec2<T> bb() const noexcept { return get<2, 2>(); }
 #endif
 #if defined(GFXMATH_VEC3) || defined(GFXMATH_ALL)
         /// @brief Return the (x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xxx() const noexcept { return { x, x, x }; }
+		forcedinline vec3<T> xxx() const noexcept { return get<0, 0, 0>(); }
         /// @brief Return the (a, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aaa() const noexcept { return { a, a, a }; }
+        forcedinline vec3<T> aaa() const noexcept { return get<3, 3, 3>(); }
         /// @brief Return the (x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xxy() const noexcept { return { x, x, y }; }
+		forcedinline vec3<T> xxy() const noexcept { return get<0, 0, 1>(); }
         /// @brief Return the (a, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aar() const noexcept { return { a, a, r }; }
+        forcedinline vec3<T> aar() const noexcept { return get<3, 3, 0>(); }
         /// @brief Return the (x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xxz() const noexcept { return { x, x, z }; }
+		forcedinline vec3<T> xxz() const noexcept { return get<0, 0, 2>(); }
         /// @brief Return the (a, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aag() const noexcept { return { a, a, g }; }
+        forcedinline vec3<T> aag() const noexcept { return get<3, 3, 1>(); }
         /// @brief Return the (x, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xxw() const noexcept { return { x, x, w }; }
+		forcedinline vec3<T> xxw() const noexcept { return get<0, 0, 3>(); }
         /// @brief Return the (a, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aab() const noexcept { return { a, a, b }; }
+        forcedinline vec3<T> aab() const noexcept { return get<3, 3, 2>(); }
         /// @brief Return the (x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xyx() const noexcept { return { x, y, x }; }
+		forcedinline vec3<T> xyx() const noexcept { return get<0, 1, 0>(); }
         /// @brief Return the (a, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> ara() const noexcept { return { a, r, a }; }
+        forcedinline vec3<T> ara() const noexcept { return get<3, 0, 3>(); }
         /// @brief Return the (x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xyy() const noexcept { return { x, y, y }; }
+		forcedinline vec3<T> xyy() const noexcept { return get<0, 1, 1>(); }
         /// @brief Return the (a, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> arr() const noexcept { return { a, r, r }; }
+        forcedinline vec3<T> arr() const noexcept { return get<3, 0, 0>(); }
         /// @brief Return the (x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xyz() const noexcept { return { x, y, z }; }
+		forcedinline vec3<T> xyz() const noexcept { return get<0, 1, 2>(); }
         /// @brief Return the (a, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> arg() const noexcept { return { a, r, g }; }
+        forcedinline vec3<T> arg() const noexcept { return get<3, 0, 1>(); }
         /// @brief Return the (x, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xyw() const noexcept { return { x, y, w }; }
+		forcedinline vec3<T> xyw() const noexcept { return get<0, 1, 3>(); }
         /// @brief Return the (a, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> arb() const noexcept { return { a, r, b }; }
+        forcedinline vec3<T> arb() const noexcept { return get<3, 0, 2>(); }
         /// @brief Return the (x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xzx() const noexcept { return { x, z, x }; }
+		forcedinline vec3<T> xzx() const noexcept { return get<0, 2, 0>(); }
         /// @brief Return the (a, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aga() const noexcept { return { a, g, a }; }
+        forcedinline vec3<T> aga() const noexcept { return get<3, 1, 3>(); }
         /// @brief Return the (x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xzy() const noexcept { return { x, z, y }; }
+		forcedinline vec3<T> xzy() const noexcept { return get<0, 2, 1>(); }
         /// @brief Return the (a, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> agr() const noexcept { return { a, g, r }; }
+        forcedinline vec3<T> agr() const noexcept { return get<3, 1, 0>(); }
         /// @brief Return the (x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> xzz() const noexcept { return { x, z, z }; }
+    forcedinline vec3<T> xzz() const noexcept { return get<0, 2, 2>(); }
         /// @brief Return the (a, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> agg() const noexcept { return { a, g, g }; }
+        forcedinline vec3<T> agg() const noexcept { return get<3, 1, 1>(); }
         /// @brief Return the (x, z, w) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> xzw() const noexcept { return { x, z, w }; }
+    forcedinline vec3<T> xzw() const noexcept { return get<0, 2, 3>(); }
         /// @brief Return the (a, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> agb() const noexcept { return { a, g, b }; }
+        forcedinline vec3<T> agb() const noexcept { return get<3, 1, 2>(); }
         /// @brief Return the (x, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xwx() const noexcept { return { x, w, x }; }
+		forcedinline vec3<T> xwx() const noexcept { return get<0, 3, 0>(); }
         /// @brief Return the (a, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> aba() const noexcept { return { a, b, a }; }
+        forcedinline vec3<T> aba() const noexcept { return get<3, 2, 3>(); }
         /// @brief Return the (x, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> xwy() const noexcept { return { x, w, y }; }
+		forcedinline vec3<T> xwy() const noexcept { return get<0, 3, 1>(); }
         /// @brief Return the (a, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> abr() const noexcept { return { a, b, r }; }
+        forcedinline vec3<T> abr() const noexcept { return get<3, 2, 0>(); }
         /// @brief Return the (x, w, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> xwz() const noexcept { return { x, w, z }; }
+    forcedinline vec3<T> xwz() const noexcept { return get<0, 3, 2>(); }
         /// @brief Return the (a, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> abg() const noexcept { return { a, b, g }; }
+        forcedinline vec3<T> abg() const noexcept { return get<3, 2, 1>(); }
         /// @brief Return the (x, w, w) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> xww() const noexcept { return { x, w, w }; }
+    forcedinline vec3<T> xww() const noexcept { return get<0, 3, 3>(); }
         /// @brief Return the (a, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> abb() const noexcept { return { a, b, b }; }
+        forcedinline vec3<T> abb() const noexcept { return get<3, 2, 2>(); }
         /// @brief Return the (y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yxx() const noexcept { return { y, x, x }; }
+		forcedinline vec3<T> yxx() const noexcept { return get<1, 0, 0>(); }
         /// @brief Return the (r, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> raa() const noexcept { return { r, a, a }; }
+        forcedinline vec3<T> raa() const noexcept { return get<0, 3, 3>(); }
         /// @brief Return the (y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yxy() const noexcept { return { y, x, y }; }
+		forcedinline vec3<T> yxy() const noexcept { return get<1, 0, 1>(); }
         /// @brief Return the (r, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rar() const noexcept { return { r, a, r }; }
+        forcedinline vec3<T> rar() const noexcept { return get<0, 3, 0>(); }
         /// @brief Return the (y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yxz() const noexcept { return { y, x, z }; }
+		forcedinline vec3<T> yxz() const noexcept { return get<1, 0, 2>(); }
         /// @brief Return the (r, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rag() const noexcept { return { r, a, g }; }
+        forcedinline vec3<T> rag() const noexcept { return get<0, 3, 1>(); }
         /// @brief Return the (y, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yxw() const noexcept { return { y, x, w }; }
+		forcedinline vec3<T> yxw() const noexcept { return get<1, 0, 3>(); }
         /// @brief Return the (r, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rab() const noexcept { return { r, a, b }; }
+        forcedinline vec3<T> rab() const noexcept { return get<0, 3, 2>(); }
         /// @brief Return the (y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yyx() const noexcept { return { y, y, x }; }
+		forcedinline vec3<T> yyx() const noexcept { return get<1, 1, 0>(); }
         /// @brief Return the (r, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rra() const noexcept { return { r, r, a }; }
+        forcedinline vec3<T> rra() const noexcept { return get<0, 0, 3>(); }
         /// @brief Return the (y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yyy() const noexcept { return { y, y, y }; }
+		forcedinline vec3<T> yyy() const noexcept { return get<1, 1, 1>(); }
         /// @brief Return the (r, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rrr() const noexcept { return { r, r, r }; }
+        forcedinline vec3<T> rrr() const noexcept { return get<0, 0, 0>(); }
         /// @brief Return the (y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yyz() const noexcept { return { y, y, z }; }
+		forcedinline vec3<T> yyz() const noexcept { return get<1, 1, 2>(); }
         /// @brief Return the (r, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rrg() const noexcept { return { r, r, g }; }
+        forcedinline vec3<T> rrg() const noexcept { return get<0, 0, 1>(); }
         /// @brief Return the (y, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yyw() const noexcept { return { y, y, w }; }
+		forcedinline vec3<T> yyw() const noexcept { return get<1, 1, 3>(); }
         /// @brief Return the (r, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rrb() const noexcept { return { r, r, b }; }
+        forcedinline vec3<T> rrb() const noexcept { return get<0, 0, 2>(); }
         /// @brief Return the (y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yzx() const noexcept { return { y, z, x }; }
+		forcedinline vec3<T> yzx() const noexcept { return get<1, 2, 0>(); }
         /// @brief Return the (r, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rga() const noexcept { return { r, g, a }; }
+        forcedinline vec3<T> rga() const noexcept { return get<0, 1, 3>(); }
         /// @brief Return the (y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> yzy() const noexcept { return { y, z, y }; }
+		forcedinline vec3<T> yzy() const noexcept { return get<1, 2, 1>(); }
         /// @brief Return the (r, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rgr() const noexcept { return { r, g, r }; }
+        forcedinline vec3<T> rgr() const noexcept { return get<0, 1, 0>(); }
         /// @brief Return the (y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> yzz() const noexcept { return { y, z, z }; }
+    forcedinline vec3<T> yzz() const noexcept { return get<1, 2, 2>(); }
         /// @brief Return the (r, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rgg() const noexcept { return { r, g, g }; }
+        forcedinline vec3<T> rgg() const noexcept { return get<0, 1, 1>(); }
         /// @brief Return the (y, z, w) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> yzw() const noexcept { return { y, z, w }; }
+    forcedinline vec3<T> yzw() const noexcept { return get<1, 2, 3>(); }
         /// @brief Return the (r, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rgb() const noexcept { return { r, g, b }; }
+        forcedinline vec3<T> rgb() const noexcept { return get<0, 1, 2>(); }
         /// @brief Return the (y, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> ywx() const noexcept { return { y, w, x }; }
+		forcedinline vec3<T> ywx() const noexcept { return get<1, 3, 0>(); }
         /// @brief Return the (r, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rba() const noexcept { return { r, b, a }; }
+        forcedinline vec3<T> rba() const noexcept { return get<0, 2, 3>(); }
         /// @brief Return the (y, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> ywy() const noexcept { return { y, w, y }; }
+		forcedinline vec3<T> ywy() const noexcept { return get<1, 3, 1>(); }
         /// @brief Return the (r, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rbr() const noexcept { return { r, b, r }; }
+        forcedinline vec3<T> rbr() const noexcept { return get<0, 2, 0>(); }
         /// @brief Return the (y, w, z) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> ywz() const noexcept { return { y, w, z }; }
+    forcedinline vec3<T> ywz() const noexcept { return get<1, 3, 2>(); }
         /// @brief Return the (r, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rbg() const noexcept { return { r, b, g }; }
+        forcedinline vec3<T> rbg() const noexcept { return get<0, 2, 1>(); }
         /// @brief Return the (y, w, w) swizzle as a copy, preserving every independent SIMD lane.
-    forcedinline vec3<T> yww() const noexcept { return { y, w, w }; }
+    forcedinline vec3<T> yww() const noexcept { return get<1, 3, 3>(); }
         /// @brief Return the (r, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> rbb() const noexcept { return { r, b, b }; }
+        forcedinline vec3<T> rbb() const noexcept { return get<0, 2, 2>(); }
         /// @brief Return the (z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zxx() const noexcept { return { z, x, x }; }
+		forcedinline vec3<T> zxx() const noexcept { return get<2, 0, 0>(); }
         /// @brief Return the (g, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gaa() const noexcept { return { g, a, a }; }
+        forcedinline vec3<T> gaa() const noexcept { return get<1, 3, 3>(); }
         /// @brief Return the (z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zxy() const noexcept { return { z, x, y }; }
+		forcedinline vec3<T> zxy() const noexcept { return get<2, 0, 1>(); }
         /// @brief Return the (g, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gar() const noexcept { return { g, a, r }; }
+        forcedinline vec3<T> gar() const noexcept { return get<1, 3, 0>(); }
         /// @brief Return the (z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zxz() const noexcept { return { z, x, z }; }
+		forcedinline vec3<T> zxz() const noexcept { return get<2, 0, 2>(); }
         /// @brief Return the (g, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gag() const noexcept { return { g, a, g }; }
+        forcedinline vec3<T> gag() const noexcept { return get<1, 3, 1>(); }
         /// @brief Return the (z, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zxw() const noexcept { return { z, x, w }; }
+		forcedinline vec3<T> zxw() const noexcept { return get<2, 0, 3>(); }
         /// @brief Return the (g, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gab() const noexcept { return { g, a, b }; }
+        forcedinline vec3<T> gab() const noexcept { return get<1, 3, 2>(); }
         /// @brief Return the (z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zyx() const noexcept { return { z, y, x }; }
+		forcedinline vec3<T> zyx() const noexcept { return get<2, 1, 0>(); }
         /// @brief Return the (g, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gra() const noexcept { return { g, r, a }; }
+        forcedinline vec3<T> gra() const noexcept { return get<1, 0, 3>(); }
         /// @brief Return the (z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zyy() const noexcept { return { z, y, y }; }
+		forcedinline vec3<T> zyy() const noexcept { return get<2, 1, 1>(); }
         /// @brief Return the (g, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> grr() const noexcept { return { g, r, r }; }
+        forcedinline vec3<T> grr() const noexcept { return get<1, 0, 0>(); }
         /// @brief Return the (z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zyz() const noexcept { return { z, y, z }; }
+		forcedinline vec3<T> zyz() const noexcept { return get<2, 1, 2>(); }
         /// @brief Return the (g, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> grg() const noexcept { return { g, r, g }; }
+        forcedinline vec3<T> grg() const noexcept { return get<1, 0, 1>(); }
         /// @brief Return the (z, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zyw() const noexcept { return { z, y, w }; }
+		forcedinline vec3<T> zyw() const noexcept { return get<2, 1, 3>(); }
         /// @brief Return the (g, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> grb() const noexcept { return { g, r, b }; }
+        forcedinline vec3<T> grb() const noexcept { return get<1, 0, 2>(); }
         /// @brief Return the (z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zzx() const noexcept { return { z, z, x }; }
+		forcedinline vec3<T> zzx() const noexcept { return get<2, 2, 0>(); }
         /// @brief Return the (g, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> gga() const noexcept { return { g, g, a }; }
+        forcedinline vec3<T> gga() const noexcept { return get<1, 1, 3>(); }
         /// @brief Return the (z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zzy() const noexcept { return { z, z, y }; }
+		forcedinline vec3<T> zzy() const noexcept { return get<2, 2, 1>(); }
         /// @brief Return the (g, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> ggr() const noexcept { return { g, g, r }; }
+        forcedinline vec3<T> ggr() const noexcept { return get<1, 1, 0>(); }
         /// @brief Return the (z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zzz() const noexcept { return { z, z, z }; }
+		forcedinline vec3<T> zzz() const noexcept { return get<2, 2, 2>(); }
         /// @brief Return the (g, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> ggg() const noexcept { return { g, g, g }; }
+        forcedinline vec3<T> ggg() const noexcept { return get<1, 1, 1>(); }
         /// @brief Return the (z, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> zzw() const noexcept { return { z, z, w }; }
+		forcedinline vec3<T> zzw() const noexcept { return get<2, 2, 3>(); }
         /// @brief Return the (g, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> ggb() const noexcept { return { g, g, b }; }
+        forcedinline vec3<T> ggb() const noexcept { return get<1, 1, 2>(); }
         /// @brief Return the (w, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wxx() const noexcept { return { w, x, x }; }
+		forcedinline vec3<T> wxx() const noexcept { return get<3, 0, 0>(); }
         /// @brief Return the (b, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> baa() const noexcept { return { b, a, a }; }
+        forcedinline vec3<T> baa() const noexcept { return get<2, 3, 3>(); }
         /// @brief Return the (w, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wxy() const noexcept { return { w, x, y }; }
+		forcedinline vec3<T> wxy() const noexcept { return get<3, 0, 1>(); }
         /// @brief Return the (b, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bar() const noexcept { return { b, a, r }; }
+        forcedinline vec3<T> bar() const noexcept { return get<2, 3, 0>(); }
         /// @brief Return the (w, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wxz() const noexcept { return { w, x, z }; }
+		forcedinline vec3<T> wxz() const noexcept { return get<3, 0, 2>(); }
         /// @brief Return the (b, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bag() const noexcept { return { b, a, g }; }
+        forcedinline vec3<T> bag() const noexcept { return get<2, 3, 1>(); }
         /// @brief Return the (w, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wxw() const noexcept { return { w, x, w }; }
+		forcedinline vec3<T> wxw() const noexcept { return get<3, 0, 3>(); }
         /// @brief Return the (b, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bab() const noexcept { return { b, a, b }; }
+        forcedinline vec3<T> bab() const noexcept { return get<2, 3, 2>(); }
         /// @brief Return the (w, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wyx() const noexcept { return { w, y, x }; }
+		forcedinline vec3<T> wyx() const noexcept { return get<3, 1, 0>(); }
         /// @brief Return the (b, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bra() const noexcept { return { b, r, a }; }
+        forcedinline vec3<T> bra() const noexcept { return get<2, 0, 3>(); }
         /// @brief Return the (w, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wyy() const noexcept { return { w, y, y }; }
+		forcedinline vec3<T> wyy() const noexcept { return get<3, 1, 1>(); }
         /// @brief Return the (b, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> brr() const noexcept { return { b, r, r }; }
+        forcedinline vec3<T> brr() const noexcept { return get<2, 0, 0>(); }
         /// @brief Return the (w, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wyz() const noexcept { return { w, y, z }; }
+		forcedinline vec3<T> wyz() const noexcept { return get<3, 1, 2>(); }
         /// @brief Return the (b, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> brg() const noexcept { return { b, r, g }; }
+        forcedinline vec3<T> brg() const noexcept { return get<2, 0, 1>(); }
         /// @brief Return the (w, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wyw() const noexcept { return { w, y, w }; }
+		forcedinline vec3<T> wyw() const noexcept { return get<3, 1, 3>(); }
         /// @brief Return the (b, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> brb() const noexcept { return { b, r, b }; }
+        forcedinline vec3<T> brb() const noexcept { return get<2, 0, 2>(); }
         /// @brief Return the (w, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wzx() const noexcept { return { w, z, x }; }
+		forcedinline vec3<T> wzx() const noexcept { return get<3, 2, 0>(); }
         /// @brief Return the (b, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bga() const noexcept { return { b, g, a }; }
+        forcedinline vec3<T> bga() const noexcept { return get<2, 1, 3>(); }
         /// @brief Return the (w, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wzy() const noexcept { return { w, z, y }; }
+		forcedinline vec3<T> wzy() const noexcept { return get<3, 2, 1>(); }
         /// @brief Return the (b, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bgr() const noexcept { return { b, g, r }; }
+        forcedinline vec3<T> bgr() const noexcept { return get<2, 1, 0>(); }
         /// @brief Return the (w, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wzz() const noexcept { return { w, z, z }; }
+		forcedinline vec3<T> wzz() const noexcept { return get<3, 2, 2>(); }
         /// @brief Return the (b, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bgg() const noexcept { return { b, g, g }; }
+        forcedinline vec3<T> bgg() const noexcept { return get<2, 1, 1>(); }
         /// @brief Return the (w, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec3<T> wzw() const noexcept { return { w, z, w }; }
+		forcedinline vec3<T> wzw() const noexcept { return get<3, 2, 3>(); }
         /// @brief Return the (b, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec3<T> bgb() const noexcept { return { b, g, b }; }
+        forcedinline vec3<T> bgb() const noexcept { return get<2, 1, 2>(); }
 #endif
         /// @brief Return the (x, x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxxx() const noexcept { return { x, x, x, x }; }
+		forcedinline vec4<T> xxxx() const noexcept { return get<0, 0, 0, 0>(); }
         /// @brief Return the (a, a, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaaa() const noexcept { return { a, a, a, a }; }
+        forcedinline vec4<T> aaaa() const noexcept { return get<3, 3, 3, 3>(); }
         /// @brief Return the (x, x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxxy() const noexcept { return { x, x, x, y }; }
+		forcedinline vec4<T> xxxy() const noexcept { return get<0, 0, 0, 1>(); }
         /// @brief Return the (a, a, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaar() const noexcept { return { a, a, a, r }; }
+        forcedinline vec4<T> aaar() const noexcept { return get<3, 3, 3, 0>(); }
         /// @brief Return the (x, x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxxz() const noexcept { return { x, x, x, z }; }
+		forcedinline vec4<T> xxxz() const noexcept { return get<0, 0, 0, 2>(); }
         /// @brief Return the (a, a, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaag() const noexcept { return { a, a, a, g }; }
+        forcedinline vec4<T> aaag() const noexcept { return get<3, 3, 3, 1>(); }
         /// @brief Return the (x, x, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxxw() const noexcept { return { x, x, x, w }; }
+		forcedinline vec4<T> xxxw() const noexcept { return get<0, 0, 0, 3>(); }
         /// @brief Return the (a, a, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaab() const noexcept { return { a, a, a, b }; }
+        forcedinline vec4<T> aaab() const noexcept { return get<3, 3, 3, 2>(); }
         /// @brief Return the (x, x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxyx() const noexcept { return { x, x, y, x }; }
+		forcedinline vec4<T> xxyx() const noexcept { return get<0, 0, 1, 0>(); }
         /// @brief Return the (a, a, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aara() const noexcept { return { a, a, r, a }; }
+        forcedinline vec4<T> aara() const noexcept { return get<3, 3, 0, 3>(); }
         /// @brief Return the (x, x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxyy() const noexcept { return { x, x, y, y }; }
+		forcedinline vec4<T> xxyy() const noexcept { return get<0, 0, 1, 1>(); }
         /// @brief Return the (a, a, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aarr() const noexcept { return { a, a, r, r }; }
+        forcedinline vec4<T> aarr() const noexcept { return get<3, 3, 0, 0>(); }
         /// @brief Return the (x, x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxyz() const noexcept { return { x, x, y, z }; }
+		forcedinline vec4<T> xxyz() const noexcept { return get<0, 0, 1, 2>(); }
         /// @brief Return the (a, a, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aarg() const noexcept { return { a, a, r, g }; }
+        forcedinline vec4<T> aarg() const noexcept { return get<3, 3, 0, 1>(); }
         /// @brief Return the (x, x, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxyw() const noexcept { return { x, x, y, w }; }
+		forcedinline vec4<T> xxyw() const noexcept { return get<0, 0, 1, 3>(); }
         /// @brief Return the (a, a, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aarb() const noexcept { return { a, a, r, b }; }
+        forcedinline vec4<T> aarb() const noexcept { return get<3, 3, 0, 2>(); }
         /// @brief Return the (x, x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxzx() const noexcept { return { x, x, z, x }; }
+		forcedinline vec4<T> xxzx() const noexcept { return get<0, 0, 2, 0>(); }
         /// @brief Return the (a, a, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaga() const noexcept { return { a, a, g, a }; }
+        forcedinline vec4<T> aaga() const noexcept { return get<3, 3, 1, 3>(); }
         /// @brief Return the (x, x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxzy() const noexcept { return { x, x, z, y }; }
+		forcedinline vec4<T> xxzy() const noexcept { return get<0, 0, 2, 1>(); }
         /// @brief Return the (a, a, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aagr() const noexcept { return { a, a, g, r }; }
+        forcedinline vec4<T> aagr() const noexcept { return get<3, 3, 1, 0>(); }
         /// @brief Return the (x, x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxzz() const noexcept { return { x, x, z, z }; }
+		forcedinline vec4<T> xxzz() const noexcept { return get<0, 0, 2, 2>(); }
         /// @brief Return the (a, a, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aagg() const noexcept { return { a, a, g, g }; }
+        forcedinline vec4<T> aagg() const noexcept { return get<3, 3, 1, 1>(); }
         /// @brief Return the (x, x, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxzw() const noexcept { return { x, x, z, w }; }
+		forcedinline vec4<T> xxzw() const noexcept { return get<0, 0, 2, 3>(); }
         /// @brief Return the (a, a, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aagb() const noexcept { return { a, a, g, b }; }
+        forcedinline vec4<T> aagb() const noexcept { return get<3, 3, 1, 2>(); }
         /// @brief Return the (x, x, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxwx() const noexcept { return { x, x, w, x }; }
+		forcedinline vec4<T> xxwx() const noexcept { return get<0, 0, 3, 0>(); }
         /// @brief Return the (a, a, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aaba() const noexcept { return { a, a, b, a }; }
+        forcedinline vec4<T> aaba() const noexcept { return get<3, 3, 2, 3>(); }
         /// @brief Return the (x, x, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxwy() const noexcept { return { x, x, w, y }; }
+		forcedinline vec4<T> xxwy() const noexcept { return get<0, 0, 3, 1>(); }
         /// @brief Return the (a, a, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aabr() const noexcept { return { a, a, b, r }; }
+        forcedinline vec4<T> aabr() const noexcept { return get<3, 3, 2, 0>(); }
         /// @brief Return the (x, x, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxwz() const noexcept { return { x, x, w, z }; }
+		forcedinline vec4<T> xxwz() const noexcept { return get<0, 0, 3, 2>(); }
         /// @brief Return the (a, a, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aabg() const noexcept { return { a, a, b, g }; }
+        forcedinline vec4<T> aabg() const noexcept { return get<3, 3, 2, 1>(); }
         /// @brief Return the (x, x, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xxww() const noexcept { return { x, x, w, w }; }
+		forcedinline vec4<T> xxww() const noexcept { return get<0, 0, 3, 3>(); }
         /// @brief Return the (a, a, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aabb() const noexcept { return { a, a, b, b }; }
+        forcedinline vec4<T> aabb() const noexcept { return get<3, 3, 2, 2>(); }
         /// @brief Return the (x, y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyxx() const noexcept { return { x, y, x, x }; }
+		forcedinline vec4<T> xyxx() const noexcept { return get<0, 1, 0, 0>(); }
         /// @brief Return the (a, r, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> araa() const noexcept { return { a, r, a, a }; }
+        forcedinline vec4<T> araa() const noexcept { return get<3, 0, 3, 3>(); }
         /// @brief Return the (x, y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyxy() const noexcept { return { x, y, x, y }; }
+		forcedinline vec4<T> xyxy() const noexcept { return get<0, 1, 0, 1>(); }
         /// @brief Return the (a, r, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arar() const noexcept { return { a, r, a, r }; }
+        forcedinline vec4<T> arar() const noexcept { return get<3, 0, 3, 0>(); }
         /// @brief Return the (x, y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyxz() const noexcept { return { x, y, x, z }; }
+		forcedinline vec4<T> xyxz() const noexcept { return get<0, 1, 0, 2>(); }
         /// @brief Return the (a, r, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arag() const noexcept { return { a, r, a, g }; }
+        forcedinline vec4<T> arag() const noexcept { return get<3, 0, 3, 1>(); }
         /// @brief Return the (x, y, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyxw() const noexcept { return { x, y, x, w }; }
+		forcedinline vec4<T> xyxw() const noexcept { return get<0, 1, 0, 3>(); }
         /// @brief Return the (a, r, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arab() const noexcept { return { a, r, a, b }; }
+        forcedinline vec4<T> arab() const noexcept { return get<3, 0, 3, 2>(); }
         /// @brief Return the (x, y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyyx() const noexcept { return { x, y, y, x }; }
+		forcedinline vec4<T> xyyx() const noexcept { return get<0, 1, 1, 0>(); }
         /// @brief Return the (a, r, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arra() const noexcept { return { a, r, r, a }; }
+        forcedinline vec4<T> arra() const noexcept { return get<3, 0, 0, 3>(); }
         /// @brief Return the (x, y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyyy() const noexcept { return { x, y, y, y }; }
+		forcedinline vec4<T> xyyy() const noexcept { return get<0, 1, 1, 1>(); }
         /// @brief Return the (a, r, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arrr() const noexcept { return { a, r, r, r }; }
+        forcedinline vec4<T> arrr() const noexcept { return get<3, 0, 0, 0>(); }
         /// @brief Return the (x, y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyyz() const noexcept { return { x, y, y, z }; }
+		forcedinline vec4<T> xyyz() const noexcept { return get<0, 1, 1, 2>(); }
         /// @brief Return the (a, r, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arrg() const noexcept { return { a, r, r, g }; }
+        forcedinline vec4<T> arrg() const noexcept { return get<3, 0, 0, 1>(); }
         /// @brief Return the (x, y, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyyw() const noexcept { return { x, y, y, w }; }
+		forcedinline vec4<T> xyyw() const noexcept { return get<0, 1, 1, 3>(); }
         /// @brief Return the (a, r, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arrb() const noexcept { return { a, r, r, b }; }
+        forcedinline vec4<T> arrb() const noexcept { return get<3, 0, 0, 2>(); }
         /// @brief Return the (x, y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyzx() const noexcept { return { x, y, z, x }; }
+		forcedinline vec4<T> xyzx() const noexcept { return get<0, 1, 2, 0>(); }
         /// @brief Return the (a, r, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arga() const noexcept { return { a, r, g, a }; }
+        forcedinline vec4<T> arga() const noexcept { return get<3, 0, 1, 3>(); }
         /// @brief Return the (x, y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyzy() const noexcept { return { x, y, z, y }; }
+		forcedinline vec4<T> xyzy() const noexcept { return get<0, 1, 2, 1>(); }
         /// @brief Return the (a, r, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> argr() const noexcept { return { a, r, g, r }; }
+        forcedinline vec4<T> argr() const noexcept { return get<3, 0, 1, 0>(); }
         /// @brief Return the (x, y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyzz() const noexcept { return { x, y, z, z }; }
+		forcedinline vec4<T> xyzz() const noexcept { return get<0, 1, 2, 2>(); }
         /// @brief Return the (a, r, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> argg() const noexcept { return { a, r, g, g }; }
+        forcedinline vec4<T> argg() const noexcept { return get<3, 0, 1, 1>(); }
         /// @brief Return the (x, y, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyzw() const noexcept { return { x, y, z, w }; }
+		forcedinline vec4<T> xyzw() const noexcept { return get<0, 1, 2, 3>(); }
         /// @brief Return the (a, r, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> argb() const noexcept { return { a, r, g, b }; }
+        forcedinline vec4<T> argb() const noexcept { return get<3, 0, 1, 2>(); }
         /// @brief Return the (x, y, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xywx() const noexcept { return { x, y, w, x }; }
+		forcedinline vec4<T> xywx() const noexcept { return get<0, 1, 3, 0>(); }
         /// @brief Return the (a, r, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arba() const noexcept { return { a, r, b, a }; }
+        forcedinline vec4<T> arba() const noexcept { return get<3, 0, 2, 3>(); }
         /// @brief Return the (x, y, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xywy() const noexcept { return { x, y, w, y }; }
+		forcedinline vec4<T> xywy() const noexcept { return get<0, 1, 3, 1>(); }
         /// @brief Return the (a, r, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arbr() const noexcept { return { a, r, b, r }; }
+        forcedinline vec4<T> arbr() const noexcept { return get<3, 0, 2, 0>(); }
         /// @brief Return the (x, y, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xywz() const noexcept { return { x, y, w, z }; }
+		forcedinline vec4<T> xywz() const noexcept { return get<0, 1, 3, 2>(); }
         /// @brief Return the (a, r, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arbg() const noexcept { return { a, r, b, g }; }
+        forcedinline vec4<T> arbg() const noexcept { return get<3, 0, 2, 1>(); }
         /// @brief Return the (x, y, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xyww() const noexcept { return { x, y, w, w }; }
+		forcedinline vec4<T> xyww() const noexcept { return get<0, 1, 3, 3>(); }
         /// @brief Return the (a, r, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> arbb() const noexcept { return { a, r, b, b }; }
+        forcedinline vec4<T> arbb() const noexcept { return get<3, 0, 2, 2>(); }
         /// @brief Return the (x, z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzxx() const noexcept { return { x, z, x, x }; }
+		forcedinline vec4<T> xzxx() const noexcept { return get<0, 2, 0, 0>(); }
         /// @brief Return the (a, g, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agaa() const noexcept { return { a, g, a, a }; }
+        forcedinline vec4<T> agaa() const noexcept { return get<3, 1, 3, 3>(); }
         /// @brief Return the (x, z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzxy() const noexcept { return { x, z, x, y }; }
+		forcedinline vec4<T> xzxy() const noexcept { return get<0, 2, 0, 1>(); }
         /// @brief Return the (a, g, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agar() const noexcept { return { a, g, a, r }; }
+        forcedinline vec4<T> agar() const noexcept { return get<3, 1, 3, 0>(); }
         /// @brief Return the (x, z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzxz() const noexcept { return { x, z, x, z }; }
+		forcedinline vec4<T> xzxz() const noexcept { return get<0, 2, 0, 2>(); }
         /// @brief Return the (a, g, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agag() const noexcept { return { a, g, a, g }; }
+        forcedinline vec4<T> agag() const noexcept { return get<3, 1, 3, 1>(); }
         /// @brief Return the (x, z, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzxw() const noexcept { return { x, z, x, w }; }
+		forcedinline vec4<T> xzxw() const noexcept { return get<0, 2, 0, 3>(); }
         /// @brief Return the (a, g, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agab() const noexcept { return { a, g, a, b }; }
+        forcedinline vec4<T> agab() const noexcept { return get<3, 1, 3, 2>(); }
         /// @brief Return the (x, z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzyx() const noexcept { return { x, z, y, x }; }
+		forcedinline vec4<T> xzyx() const noexcept { return get<0, 2, 1, 0>(); }
         /// @brief Return the (a, g, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agra() const noexcept { return { a, g, r, a }; }
+        forcedinline vec4<T> agra() const noexcept { return get<3, 1, 0, 3>(); }
         /// @brief Return the (x, z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzyy() const noexcept { return { x, z, y, y }; }
+		forcedinline vec4<T> xzyy() const noexcept { return get<0, 2, 1, 1>(); }
         /// @brief Return the (a, g, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agrr() const noexcept { return { a, g, r, r }; }
+        forcedinline vec4<T> agrr() const noexcept { return get<3, 1, 0, 0>(); }
         /// @brief Return the (x, z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzyz() const noexcept { return { x, z, y, z }; }
+		forcedinline vec4<T> xzyz() const noexcept { return get<0, 2, 1, 2>(); }
         /// @brief Return the (a, g, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agrg() const noexcept { return { a, g, r, g }; }
+        forcedinline vec4<T> agrg() const noexcept { return get<3, 1, 0, 1>(); }
         /// @brief Return the (x, z, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzyw() const noexcept { return { x, z, y, w }; }
+		forcedinline vec4<T> xzyw() const noexcept { return get<0, 2, 1, 3>(); }
         /// @brief Return the (a, g, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agrb() const noexcept { return { a, g, r, b }; }
+        forcedinline vec4<T> agrb() const noexcept { return get<3, 1, 0, 2>(); }
         /// @brief Return the (x, z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzzx() const noexcept { return { x, z, z, x }; }
+		forcedinline vec4<T> xzzx() const noexcept { return get<0, 2, 2, 0>(); }
         /// @brief Return the (a, g, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agga() const noexcept { return { a, g, g, a }; }
+        forcedinline vec4<T> agga() const noexcept { return get<3, 1, 1, 3>(); }
         /// @brief Return the (x, z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzzy() const noexcept { return { x, z, z, y }; }
+		forcedinline vec4<T> xzzy() const noexcept { return get<0, 2, 2, 1>(); }
         /// @brief Return the (a, g, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aggr() const noexcept { return { a, g, g, r }; }
+        forcedinline vec4<T> aggr() const noexcept { return get<3, 1, 1, 0>(); }
         /// @brief Return the (x, z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzzz() const noexcept { return { x, z, z, z }; }
+		forcedinline vec4<T> xzzz() const noexcept { return get<0, 2, 2, 2>(); }
         /// @brief Return the (a, g, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aggg() const noexcept { return { a, g, g, g }; }
+        forcedinline vec4<T> aggg() const noexcept { return get<3, 1, 1, 1>(); }
         /// @brief Return the (x, z, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzzw() const noexcept { return { x, z, z, w }; }
+		forcedinline vec4<T> xzzw() const noexcept { return get<0, 2, 2, 3>(); }
         /// @brief Return the (a, g, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> aggb() const noexcept { return { a, g, g, b }; }
+        forcedinline vec4<T> aggb() const noexcept { return get<3, 1, 1, 2>(); }
         /// @brief Return the (x, z, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzwx() const noexcept { return { x, z, w, x }; }
+		forcedinline vec4<T> xzwx() const noexcept { return get<0, 2, 3, 0>(); }
         /// @brief Return the (a, g, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agba() const noexcept { return { a, g, b, a }; }
+        forcedinline vec4<T> agba() const noexcept { return get<3, 1, 2, 3>(); }
         /// @brief Return the (x, z, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzwy() const noexcept { return { x, z, w, y }; }
+		forcedinline vec4<T> xzwy() const noexcept { return get<0, 2, 3, 1>(); }
         /// @brief Return the (a, g, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agbr() const noexcept { return { a, g, b, r }; }
+        forcedinline vec4<T> agbr() const noexcept { return get<3, 1, 2, 0>(); }
         /// @brief Return the (x, z, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzwz() const noexcept { return { x, z, w, z }; }
+		forcedinline vec4<T> xzwz() const noexcept { return get<0, 2, 3, 2>(); }
         /// @brief Return the (a, g, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agbg() const noexcept { return { a, g, b, g }; }
+        forcedinline vec4<T> agbg() const noexcept { return get<3, 1, 2, 1>(); }
         /// @brief Return the (x, z, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xzww() const noexcept { return { x, z, w, w }; }
+		forcedinline vec4<T> xzww() const noexcept { return get<0, 2, 3, 3>(); }
         /// @brief Return the (a, g, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> agbb() const noexcept { return { a, g, b, b }; }
+        forcedinline vec4<T> agbb() const noexcept { return get<3, 1, 2, 2>(); }
         /// @brief Return the (x, w, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwxx() const noexcept { return { x, w, x, x }; }
+		forcedinline vec4<T> xwxx() const noexcept { return get<0, 3, 0, 0>(); }
         /// @brief Return the (a, b, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abaa() const noexcept { return { a, b, a, a }; }
+        forcedinline vec4<T> abaa() const noexcept { return get<3, 2, 3, 3>(); }
         /// @brief Return the (x, w, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwxy() const noexcept { return { x, w, x, y }; }
+		forcedinline vec4<T> xwxy() const noexcept { return get<0, 3, 0, 1>(); }
         /// @brief Return the (a, b, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abar() const noexcept { return { a, b, a, r }; }
+        forcedinline vec4<T> abar() const noexcept { return get<3, 2, 3, 0>(); }
         /// @brief Return the (x, w, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwxz() const noexcept { return { x, w, x, z }; }
+		forcedinline vec4<T> xwxz() const noexcept { return get<0, 3, 0, 2>(); }
         /// @brief Return the (a, b, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abag() const noexcept { return { a, b, a, g }; }
+        forcedinline vec4<T> abag() const noexcept { return get<3, 2, 3, 1>(); }
         /// @brief Return the (x, w, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwxw() const noexcept { return { x, w, x, w }; }
+		forcedinline vec4<T> xwxw() const noexcept { return get<0, 3, 0, 3>(); }
         /// @brief Return the (a, b, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abab() const noexcept { return { a, b, a, b }; }
+        forcedinline vec4<T> abab() const noexcept { return get<3, 2, 3, 2>(); }
         /// @brief Return the (x, w, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwyx() const noexcept { return { x, w, y, x }; }
+		forcedinline vec4<T> xwyx() const noexcept { return get<0, 3, 1, 0>(); }
         /// @brief Return the (a, b, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abra() const noexcept { return { a, b, r, a }; }
+        forcedinline vec4<T> abra() const noexcept { return get<3, 2, 0, 3>(); }
         /// @brief Return the (x, w, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwyy() const noexcept { return { x, w, y, y }; }
+		forcedinline vec4<T> xwyy() const noexcept { return get<0, 3, 1, 1>(); }
         /// @brief Return the (a, b, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abrr() const noexcept { return { a, b, r, r }; }
+        forcedinline vec4<T> abrr() const noexcept { return get<3, 2, 0, 0>(); }
         /// @brief Return the (x, w, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwyz() const noexcept { return { x, w, y, z }; }
+		forcedinline vec4<T> xwyz() const noexcept { return get<0, 3, 1, 2>(); }
         /// @brief Return the (a, b, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abrg() const noexcept { return { a, b, r, g }; }
+        forcedinline vec4<T> abrg() const noexcept { return get<3, 2, 0, 1>(); }
         /// @brief Return the (x, w, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwyw() const noexcept { return { x, w, y, w }; }
+		forcedinline vec4<T> xwyw() const noexcept { return get<0, 3, 1, 3>(); }
         /// @brief Return the (a, b, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abrb() const noexcept { return { a, b, r, b }; }
+        forcedinline vec4<T> abrb() const noexcept { return get<3, 2, 0, 2>(); }
         /// @brief Return the (x, w, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwzx() const noexcept { return { x, w, z, x }; }
+		forcedinline vec4<T> xwzx() const noexcept { return get<0, 3, 2, 0>(); }
         /// @brief Return the (a, b, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abga() const noexcept { return { a, b, g, a }; }
+        forcedinline vec4<T> abga() const noexcept { return get<3, 2, 1, 3>(); }
         /// @brief Return the (x, w, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwzy() const noexcept { return { x, w, z, y }; }
+		forcedinline vec4<T> xwzy() const noexcept { return get<0, 3, 2, 1>(); }
         /// @brief Return the (a, b, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abgr() const noexcept { return { a, b, g, r }; }
+        forcedinline vec4<T> abgr() const noexcept { return get<3, 2, 1, 0>(); }
         /// @brief Return the (x, w, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwzz() const noexcept { return { x, w, z, z }; }
+		forcedinline vec4<T> xwzz() const noexcept { return get<0, 3, 2, 2>(); }
         /// @brief Return the (a, b, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abgg() const noexcept { return { a, b, g, g }; }
+        forcedinline vec4<T> abgg() const noexcept { return get<3, 2, 1, 1>(); }
         /// @brief Return the (x, w, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwzw() const noexcept { return { x, w, z, w }; }
+		forcedinline vec4<T> xwzw() const noexcept { return get<0, 3, 2, 3>(); }
         /// @brief Return the (a, b, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abgb() const noexcept { return { a, b, g, b }; }
+        forcedinline vec4<T> abgb() const noexcept { return get<3, 2, 1, 2>(); }
         /// @brief Return the (x, w, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwwx() const noexcept { return { x, w, w, x }; }
+		forcedinline vec4<T> xwwx() const noexcept { return get<0, 3, 3, 0>(); }
         /// @brief Return the (a, b, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abba() const noexcept { return { a, b, b, a }; }
+        forcedinline vec4<T> abba() const noexcept { return get<3, 2, 2, 3>(); }
         /// @brief Return the (x, w, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwwy() const noexcept { return { x, w, w, y }; }
+		forcedinline vec4<T> xwwy() const noexcept { return get<0, 3, 3, 1>(); }
         /// @brief Return the (a, b, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abbr() const noexcept { return { a, b, b, r }; }
+        forcedinline vec4<T> abbr() const noexcept { return get<3, 2, 2, 0>(); }
         /// @brief Return the (x, w, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwwz() const noexcept { return { x, w, w, z }; }
+		forcedinline vec4<T> xwwz() const noexcept { return get<0, 3, 3, 2>(); }
         /// @brief Return the (a, b, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abbg() const noexcept { return { a, b, b, g }; }
+        forcedinline vec4<T> abbg() const noexcept { return get<3, 2, 2, 1>(); }
         /// @brief Return the (x, w, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> xwww() const noexcept { return { x, w, w, w }; }
+		forcedinline vec4<T> xwww() const noexcept { return get<0, 3, 3, 3>(); }
         /// @brief Return the (a, b, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> abbb() const noexcept { return { a, b, b, b }; }
+        forcedinline vec4<T> abbb() const noexcept { return get<3, 2, 2, 2>(); }
 
         /// @brief Return the (y, x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxxx() const noexcept { return { y, x, x, x }; }
+		forcedinline vec4<T> yxxx() const noexcept { return get<1, 0, 0, 0>(); }
         /// @brief Return the (r, a, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raaa() const noexcept { return { r, a, a, a }; }
+        forcedinline vec4<T> raaa() const noexcept { return get<0, 3, 3, 3>(); }
         /// @brief Return the (y, x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxxy() const noexcept { return { y, x, x, y }; }
+		forcedinline vec4<T> yxxy() const noexcept { return get<1, 0, 0, 1>(); }
         /// @brief Return the (r, a, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raar() const noexcept { return { r, a, a, r }; }
+        forcedinline vec4<T> raar() const noexcept { return get<0, 3, 3, 0>(); }
         /// @brief Return the (y, x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxxz() const noexcept { return { y, x, x, z }; }
+		forcedinline vec4<T> yxxz() const noexcept { return get<1, 0, 0, 2>(); }
         /// @brief Return the (r, a, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raag() const noexcept { return { r, a, a, g }; }
+        forcedinline vec4<T> raag() const noexcept { return get<0, 3, 3, 1>(); }
         /// @brief Return the (y, x, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxxw() const noexcept { return { y, x, x, w }; }
+		forcedinline vec4<T> yxxw() const noexcept { return get<1, 0, 0, 3>(); }
         /// @brief Return the (r, a, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raab() const noexcept { return { r, a, a, b }; }
+        forcedinline vec4<T> raab() const noexcept { return get<0, 3, 3, 2>(); }
         /// @brief Return the (y, x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxyx() const noexcept { return { y, x, y, x }; }
+		forcedinline vec4<T> yxyx() const noexcept { return get<1, 0, 1, 0>(); }
         /// @brief Return the (r, a, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rara() const noexcept { return { r, a, r, a }; }
+        forcedinline vec4<T> rara() const noexcept { return get<0, 3, 0, 3>(); }
         /// @brief Return the (y, x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxyy() const noexcept { return { y, x, y, y }; }
+		forcedinline vec4<T> yxyy() const noexcept { return get<1, 0, 1, 1>(); }
         /// @brief Return the (r, a, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rarr() const noexcept { return { r, a, r, r }; }
+        forcedinline vec4<T> rarr() const noexcept { return get<0, 3, 0, 0>(); }
         /// @brief Return the (y, x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxyz() const noexcept { return { y, x, y, z }; }
+		forcedinline vec4<T> yxyz() const noexcept { return get<1, 0, 1, 2>(); }
         /// @brief Return the (r, a, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rarg() const noexcept { return { r, a, r, g }; }
+        forcedinline vec4<T> rarg() const noexcept { return get<0, 3, 0, 1>(); }
         /// @brief Return the (y, x, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxyw() const noexcept { return { y, x, y, w }; }
+		forcedinline vec4<T> yxyw() const noexcept { return get<1, 0, 1, 3>(); }
         /// @brief Return the (r, a, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rarb() const noexcept { return { r, a, r, b }; }
+        forcedinline vec4<T> rarb() const noexcept { return get<0, 3, 0, 2>(); }
         /// @brief Return the (y, x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxzx() const noexcept { return { y, x, z, x }; }
+		forcedinline vec4<T> yxzx() const noexcept { return get<1, 0, 2, 0>(); }
         /// @brief Return the (r, a, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raga() const noexcept { return { r, a, g, a }; }
+        forcedinline vec4<T> raga() const noexcept { return get<0, 3, 1, 3>(); }
         /// @brief Return the (y, x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxzy() const noexcept { return { y, x, z, y }; }
+		forcedinline vec4<T> yxzy() const noexcept { return get<1, 0, 2, 1>(); }
         /// @brief Return the (r, a, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ragr() const noexcept { return { r, a, g, r }; }
+        forcedinline vec4<T> ragr() const noexcept { return get<0, 3, 1, 0>(); }
         /// @brief Return the (y, x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxzz() const noexcept { return { y, x, z, z }; }
+		forcedinline vec4<T> yxzz() const noexcept { return get<1, 0, 2, 2>(); }
         /// @brief Return the (r, a, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ragg() const noexcept { return { r, a, g, g }; }
+        forcedinline vec4<T> ragg() const noexcept { return get<0, 3, 1, 1>(); }
         /// @brief Return the (y, x, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxzw() const noexcept { return { y, x, z, w }; }
+		forcedinline vec4<T> yxzw() const noexcept { return get<1, 0, 2, 3>(); }
         /// @brief Return the (r, a, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ragb() const noexcept { return { r, a, g, b }; }
+        forcedinline vec4<T> ragb() const noexcept { return get<0, 3, 1, 2>(); }
         /// @brief Return the (y, x, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxwx() const noexcept { return { y, x, w, x }; }
+		forcedinline vec4<T> yxwx() const noexcept { return get<1, 0, 3, 0>(); }
         /// @brief Return the (r, a, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> raba() const noexcept { return { r, a, b, a }; }
+        forcedinline vec4<T> raba() const noexcept { return get<0, 3, 2, 3>(); }
         /// @brief Return the (y, x, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxwy() const noexcept { return { y, x, w, y }; }
+		forcedinline vec4<T> yxwy() const noexcept { return get<1, 0, 3, 1>(); }
         /// @brief Return the (r, a, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rabr() const noexcept { return { r, a, b, r }; }
+        forcedinline vec4<T> rabr() const noexcept { return get<0, 3, 2, 0>(); }
         /// @brief Return the (y, x, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxwz() const noexcept { return { y, x, w, z }; }
+		forcedinline vec4<T> yxwz() const noexcept { return get<1, 0, 3, 2>(); }
         /// @brief Return the (r, a, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rabg() const noexcept { return { r, a, b, g }; }
+        forcedinline vec4<T> rabg() const noexcept { return get<0, 3, 2, 1>(); }
         /// @brief Return the (y, x, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yxww() const noexcept { return { y, x, w, w }; }
+		forcedinline vec4<T> yxww() const noexcept { return get<1, 0, 3, 3>(); }
         /// @brief Return the (r, a, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rabb() const noexcept { return { r, a, b, b }; }
+        forcedinline vec4<T> rabb() const noexcept { return get<0, 3, 2, 2>(); }
         /// @brief Return the (y, y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyxx() const noexcept { return { y, y, x, x }; }
+		forcedinline vec4<T> yyxx() const noexcept { return get<1, 1, 0, 0>(); }
         /// @brief Return the (r, r, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rraa() const noexcept { return { r, r, a, a }; }
+        forcedinline vec4<T> rraa() const noexcept { return get<0, 0, 3, 3>(); }
         /// @brief Return the (y, y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyxy() const noexcept { return { y, y, x, y }; }
+		forcedinline vec4<T> yyxy() const noexcept { return get<1, 1, 0, 1>(); }
         /// @brief Return the (r, r, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrar() const noexcept { return { r, r, a, r }; }
+        forcedinline vec4<T> rrar() const noexcept { return get<0, 0, 3, 0>(); }
         /// @brief Return the (y, y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyxz() const noexcept { return { y, y, x, z }; }
+		forcedinline vec4<T> yyxz() const noexcept { return get<1, 1, 0, 2>(); }
         /// @brief Return the (r, r, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrag() const noexcept { return { r, r, a, g }; }
+        forcedinline vec4<T> rrag() const noexcept { return get<0, 0, 3, 1>(); }
         /// @brief Return the (y, y, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyxw() const noexcept { return { y, y, x, w }; }
+		forcedinline vec4<T> yyxw() const noexcept { return get<1, 1, 0, 3>(); }
         /// @brief Return the (r, r, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrab() const noexcept { return { r, r, a, b }; }
+        forcedinline vec4<T> rrab() const noexcept { return get<0, 0, 3, 2>(); }
         /// @brief Return the (y, y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyyx() const noexcept { return { y, y, y, x }; }
+		forcedinline vec4<T> yyyx() const noexcept { return get<1, 1, 1, 0>(); }
         /// @brief Return the (r, r, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrra() const noexcept { return { r, r, r, a }; }
+        forcedinline vec4<T> rrra() const noexcept { return get<0, 0, 0, 3>(); }
         /// @brief Return the (y, y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyyy() const noexcept { return { y, y, y, y }; }
+		forcedinline vec4<T> yyyy() const noexcept { return get<1, 1, 1, 1>(); }
         /// @brief Return the (r, r, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrrr() const noexcept { return { r, r, r, r }; }
+        forcedinline vec4<T> rrrr() const noexcept { return get<0, 0, 0, 0>(); }
         /// @brief Return the (y, y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyyz() const noexcept { return { y, y, y, z }; }
+		forcedinline vec4<T> yyyz() const noexcept { return get<1, 1, 1, 2>(); }
         /// @brief Return the (r, r, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrrg() const noexcept { return { r, r, r, g }; }
+        forcedinline vec4<T> rrrg() const noexcept { return get<0, 0, 0, 1>(); }
         /// @brief Return the (y, y, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyyw() const noexcept { return { y, y, y, w }; }
+		forcedinline vec4<T> yyyw() const noexcept { return get<1, 1, 1, 3>(); }
         /// @brief Return the (r, r, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrrb() const noexcept { return { r, r, r, b }; }
+        forcedinline vec4<T> rrrb() const noexcept { return get<0, 0, 0, 2>(); }
         /// @brief Return the (y, y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyzx() const noexcept { return { y, y, z, x }; }
+		forcedinline vec4<T> yyzx() const noexcept { return get<1, 1, 2, 0>(); }
         /// @brief Return the (r, r, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrga() const noexcept { return { r, r, g, a }; }
+        forcedinline vec4<T> rrga() const noexcept { return get<0, 0, 1, 3>(); }
         /// @brief Return the (y, y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyzy() const noexcept { return { y, y, z, y }; }
+		forcedinline vec4<T> yyzy() const noexcept { return get<1, 1, 2, 1>(); }
         /// @brief Return the (r, r, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrgr() const noexcept { return { r, r, g, r }; }
+        forcedinline vec4<T> rrgr() const noexcept { return get<0, 0, 1, 0>(); }
         /// @brief Return the (y, y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyzz() const noexcept { return { y, y, z, z }; }
+		forcedinline vec4<T> yyzz() const noexcept { return get<1, 1, 2, 2>(); }
         /// @brief Return the (r, r, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrgg() const noexcept { return { r, r, g, g }; }
+        forcedinline vec4<T> rrgg() const noexcept { return get<0, 0, 1, 1>(); }
         /// @brief Return the (y, y, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyzw() const noexcept { return { y, y, z, w }; }
+		forcedinline vec4<T> yyzw() const noexcept { return get<1, 1, 2, 3>(); }
         /// @brief Return the (r, r, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrgb() const noexcept { return { r, r, g, b }; }
+        forcedinline vec4<T> rrgb() const noexcept { return get<0, 0, 1, 2>(); }
         /// @brief Return the (y, y, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yywx() const noexcept { return { y, y, w, x }; }
+		forcedinline vec4<T> yywx() const noexcept { return get<1, 1, 3, 0>(); }
         /// @brief Return the (r, r, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrba() const noexcept { return { r, r, b, a }; }
+        forcedinline vec4<T> rrba() const noexcept { return get<0, 0, 2, 3>(); }
         /// @brief Return the (y, y, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yywy() const noexcept { return { y, y, w, y }; }
+		forcedinline vec4<T> yywy() const noexcept { return get<1, 1, 3, 1>(); }
         /// @brief Return the (r, r, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrbr() const noexcept { return { r, r, b, r }; }
+        forcedinline vec4<T> rrbr() const noexcept { return get<0, 0, 2, 0>(); }
         /// @brief Return the (y, y, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yywz() const noexcept { return { y, y, w, z }; }
+		forcedinline vec4<T> yywz() const noexcept { return get<1, 1, 3, 2>(); }
         /// @brief Return the (r, r, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrbg() const noexcept { return { r, r, b, g }; }
+        forcedinline vec4<T> rrbg() const noexcept { return get<0, 0, 2, 1>(); }
         /// @brief Return the (y, y, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yyww() const noexcept { return { y, y, w, w }; }
+		forcedinline vec4<T> yyww() const noexcept { return get<1, 1, 3, 3>(); }
         /// @brief Return the (r, r, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rrbb() const noexcept { return { r, r, b, b }; }
+        forcedinline vec4<T> rrbb() const noexcept { return get<0, 0, 2, 2>(); }
         /// @brief Return the (y, z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzxx() const noexcept { return { y, z, x, x }; }
+		forcedinline vec4<T> yzxx() const noexcept { return get<1, 2, 0, 0>(); }
         /// @brief Return the (r, g, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgaa() const noexcept { return { r, g, a, a }; }
+        forcedinline vec4<T> rgaa() const noexcept { return get<0, 1, 3, 3>(); }
         /// @brief Return the (y, z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzxy() const noexcept { return { y, z, x, y }; }
+		forcedinline vec4<T> yzxy() const noexcept { return get<1, 2, 0, 1>(); }
         /// @brief Return the (r, g, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgar() const noexcept { return { r, g, a, r }; }
+        forcedinline vec4<T> rgar() const noexcept { return get<0, 1, 3, 0>(); }
         /// @brief Return the (y, z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzxz() const noexcept { return { y, z, x, z }; }
+		forcedinline vec4<T> yzxz() const noexcept { return get<1, 2, 0, 2>(); }
         /// @brief Return the (r, g, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgag() const noexcept { return { r, g, a, g }; }
+        forcedinline vec4<T> rgag() const noexcept { return get<0, 1, 3, 1>(); }
         /// @brief Return the (y, z, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzxw() const noexcept { return { y, z, x, w }; }
+		forcedinline vec4<T> yzxw() const noexcept { return get<1, 2, 0, 3>(); }
         /// @brief Return the (r, g, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgab() const noexcept { return { r, g, a, b }; }
+        forcedinline vec4<T> rgab() const noexcept { return get<0, 1, 3, 2>(); }
         /// @brief Return the (y, z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzyx() const noexcept { return { y, z, y, x }; }
+		forcedinline vec4<T> yzyx() const noexcept { return get<1, 2, 1, 0>(); }
         /// @brief Return the (r, g, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgra() const noexcept { return { r, g, r, a }; }
+        forcedinline vec4<T> rgra() const noexcept { return get<0, 1, 0, 3>(); }
         /// @brief Return the (y, z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzyy() const noexcept { return { y, z, y, y }; }
+		forcedinline vec4<T> yzyy() const noexcept { return get<1, 2, 1, 1>(); }
         /// @brief Return the (r, g, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgrr() const noexcept { return { r, g, r, r }; }
+        forcedinline vec4<T> rgrr() const noexcept { return get<0, 1, 0, 0>(); }
         /// @brief Return the (y, z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzyz() const noexcept { return { y, z, y, z }; }
+		forcedinline vec4<T> yzyz() const noexcept { return get<1, 2, 1, 2>(); }
         /// @brief Return the (r, g, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgrg() const noexcept { return { r, g, r, g }; }
+        forcedinline vec4<T> rgrg() const noexcept { return get<0, 1, 0, 1>(); }
         /// @brief Return the (y, z, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzyw() const noexcept { return { y, z, y, w }; }
+		forcedinline vec4<T> yzyw() const noexcept { return get<1, 2, 1, 3>(); }
         /// @brief Return the (r, g, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgrb() const noexcept { return { r, g, r, b }; }
+        forcedinline vec4<T> rgrb() const noexcept { return get<0, 1, 0, 2>(); }
         /// @brief Return the (y, z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzzx() const noexcept { return { y, z, z, x }; }
+		forcedinline vec4<T> yzzx() const noexcept { return get<1, 2, 2, 0>(); }
         /// @brief Return the (r, g, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgga() const noexcept { return { r, g, g, a }; }
+        forcedinline vec4<T> rgga() const noexcept { return get<0, 1, 1, 3>(); }
         /// @brief Return the (y, z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzzy() const noexcept { return { y, z, z, y }; }
+		forcedinline vec4<T> yzzy() const noexcept { return get<1, 2, 2, 1>(); }
         /// @brief Return the (r, g, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rggr() const noexcept { return { r, g, g, r }; }
+        forcedinline vec4<T> rggr() const noexcept { return get<0, 1, 1, 0>(); }
         /// @brief Return the (y, z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzzz() const noexcept { return { y, z, z, z }; }
+		forcedinline vec4<T> yzzz() const noexcept { return get<1, 2, 2, 2>(); }
         /// @brief Return the (r, g, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rggg() const noexcept { return { r, g, g, g }; }
+        forcedinline vec4<T> rggg() const noexcept { return get<0, 1, 1, 1>(); }
         /// @brief Return the (y, z, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzzw() const noexcept { return { y, z, z, w }; }
+		forcedinline vec4<T> yzzw() const noexcept { return get<1, 2, 2, 3>(); }
         /// @brief Return the (r, g, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rggb() const noexcept { return { r, g, g, b }; }
+        forcedinline vec4<T> rggb() const noexcept { return get<0, 1, 1, 2>(); }
         /// @brief Return the (y, z, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzwx() const noexcept { return { y, z, w, x }; }
+		forcedinline vec4<T> yzwx() const noexcept { return get<1, 2, 3, 0>(); }
         /// @brief Return the (r, g, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgba() const noexcept { return { r, g, b, a }; }
+        forcedinline vec4<T> rgba() const noexcept { return get<0, 1, 2, 3>(); }
         /// @brief Return the (y, z, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzwy() const noexcept { return { y, z, w, y }; }
+		forcedinline vec4<T> yzwy() const noexcept { return get<1, 2, 3, 1>(); }
         /// @brief Return the (r, g, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgbr() const noexcept { return { r, g, b, r }; }
+        forcedinline vec4<T> rgbr() const noexcept { return get<0, 1, 2, 0>(); }
         /// @brief Return the (y, z, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzwz() const noexcept { return { y, z, w, z }; }
+		forcedinline vec4<T> yzwz() const noexcept { return get<1, 2, 3, 2>(); }
         /// @brief Return the (r, g, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgbg() const noexcept { return { r, g, b, g }; }
+        forcedinline vec4<T> rgbg() const noexcept { return get<0, 1, 2, 1>(); }
         /// @brief Return the (y, z, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> yzww() const noexcept { return { y, z, w, w }; }
+		forcedinline vec4<T> yzww() const noexcept { return get<1, 2, 3, 3>(); }
         /// @brief Return the (r, g, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rgbb() const noexcept { return { r, g, b, b }; }
+        forcedinline vec4<T> rgbb() const noexcept { return get<0, 1, 2, 2>(); }
         /// @brief Return the (y, w, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywxx() const noexcept { return { y, w, x, x }; }
+		forcedinline vec4<T> ywxx() const noexcept { return get<1, 3, 0, 0>(); }
         /// @brief Return the (r, b, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbaa() const noexcept { return { r, b, a, a }; }
+        forcedinline vec4<T> rbaa() const noexcept { return get<0, 2, 3, 3>(); }
         /// @brief Return the (y, w, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywxy() const noexcept { return { y, w, x, y }; }
+		forcedinline vec4<T> ywxy() const noexcept { return get<1, 3, 0, 1>(); }
         /// @brief Return the (r, b, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbar() const noexcept { return { r, b, a, r }; }
+        forcedinline vec4<T> rbar() const noexcept { return get<0, 2, 3, 0>(); }
         /// @brief Return the (y, w, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywxz() const noexcept { return { y, w, x, z }; }
+		forcedinline vec4<T> ywxz() const noexcept { return get<1, 3, 0, 2>(); }
         /// @brief Return the (r, b, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbag() const noexcept { return { r, b, a, g }; }
+        forcedinline vec4<T> rbag() const noexcept { return get<0, 2, 3, 1>(); }
         /// @brief Return the (y, w, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywxw() const noexcept { return { y, w, x, w }; }
+		forcedinline vec4<T> ywxw() const noexcept { return get<1, 3, 0, 3>(); }
         /// @brief Return the (r, b, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbab() const noexcept { return { r, b, a, b }; }
+        forcedinline vec4<T> rbab() const noexcept { return get<0, 2, 3, 2>(); }
         /// @brief Return the (y, w, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywyx() const noexcept { return { y, w, y, x }; }
+		forcedinline vec4<T> ywyx() const noexcept { return get<1, 3, 1, 0>(); }
         /// @brief Return the (r, b, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbra() const noexcept { return { r, b, r, a }; }
+        forcedinline vec4<T> rbra() const noexcept { return get<0, 2, 0, 3>(); }
         /// @brief Return the (y, w, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywyy() const noexcept { return { y, w, y, y }; }
+		forcedinline vec4<T> ywyy() const noexcept { return get<1, 3, 1, 1>(); }
         /// @brief Return the (r, b, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbrr() const noexcept { return { r, b, r, r }; }
+        forcedinline vec4<T> rbrr() const noexcept { return get<0, 2, 0, 0>(); }
         /// @brief Return the (y, w, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywyz() const noexcept { return { y, w, y, z }; }
+		forcedinline vec4<T> ywyz() const noexcept { return get<1, 3, 1, 2>(); }
         /// @brief Return the (r, b, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbrg() const noexcept { return { r, b, r, g }; }
+        forcedinline vec4<T> rbrg() const noexcept { return get<0, 2, 0, 1>(); }
         /// @brief Return the (y, w, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywyw() const noexcept { return { y, w, y, w }; }
+		forcedinline vec4<T> ywyw() const noexcept { return get<1, 3, 1, 3>(); }
         /// @brief Return the (r, b, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbrb() const noexcept { return { r, b, r, b }; }
+        forcedinline vec4<T> rbrb() const noexcept { return get<0, 2, 0, 2>(); }
         /// @brief Return the (y, w, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywzx() const noexcept { return { y, w, z, x }; }
+		forcedinline vec4<T> ywzx() const noexcept { return get<1, 3, 2, 0>(); }
         /// @brief Return the (r, b, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbga() const noexcept { return { r, b, g, a }; }
+        forcedinline vec4<T> rbga() const noexcept { return get<0, 2, 1, 3>(); }
         /// @brief Return the (y, w, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywzy() const noexcept { return { y, w, z, y }; }
+		forcedinline vec4<T> ywzy() const noexcept { return get<1, 3, 2, 1>(); }
         /// @brief Return the (r, b, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbgr() const noexcept { return { r, b, g, r }; }
+        forcedinline vec4<T> rbgr() const noexcept { return get<0, 2, 1, 0>(); }
         /// @brief Return the (y, w, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywzz() const noexcept { return { y, w, z, z }; }
+		forcedinline vec4<T> ywzz() const noexcept { return get<1, 3, 2, 2>(); }
         /// @brief Return the (r, b, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbgg() const noexcept { return { r, b, g, g }; }
+        forcedinline vec4<T> rbgg() const noexcept { return get<0, 2, 1, 1>(); }
         /// @brief Return the (y, w, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywzw() const noexcept { return { y, w, z, w }; }
+		forcedinline vec4<T> ywzw() const noexcept { return get<1, 3, 2, 3>(); }
         /// @brief Return the (r, b, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbgb() const noexcept { return { r, b, g, b }; }
+        forcedinline vec4<T> rbgb() const noexcept { return get<0, 2, 1, 2>(); }
         /// @brief Return the (y, w, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywwx() const noexcept { return { y, w, w, x }; }
+		forcedinline vec4<T> ywwx() const noexcept { return get<1, 3, 3, 0>(); }
         /// @brief Return the (r, b, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbba() const noexcept { return { r, b, b, a }; }
+        forcedinline vec4<T> rbba() const noexcept { return get<0, 2, 2, 3>(); }
         /// @brief Return the (y, w, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywwy() const noexcept { return { y, w, w, y }; }
+		forcedinline vec4<T> ywwy() const noexcept { return get<1, 3, 3, 1>(); }
         /// @brief Return the (r, b, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbbr() const noexcept { return { r, b, b, r }; }
+        forcedinline vec4<T> rbbr() const noexcept { return get<0, 2, 2, 0>(); }
         /// @brief Return the (y, w, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywwz() const noexcept { return { y, w, w, z }; }
+		forcedinline vec4<T> ywwz() const noexcept { return get<1, 3, 3, 2>(); }
         /// @brief Return the (r, b, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbbg() const noexcept { return { r, b, b, g }; }
+        forcedinline vec4<T> rbbg() const noexcept { return get<0, 2, 2, 1>(); }
         /// @brief Return the (y, w, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> ywww() const noexcept { return { y, w, w, w }; }
+		forcedinline vec4<T> ywww() const noexcept { return get<1, 3, 3, 3>(); }
         /// @brief Return the (r, b, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> rbbb() const noexcept { return { r, b, b, b }; }
+        forcedinline vec4<T> rbbb() const noexcept { return get<0, 2, 2, 2>(); }
 
         /// @brief Return the (z, x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxxx() const noexcept { return { z, x, x, x }; }
+		forcedinline vec4<T> zxxx() const noexcept { return get<2, 0, 0, 0>(); }
         /// @brief Return the (g, a, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaaa() const noexcept { return { g, a, a, a }; }
+        forcedinline vec4<T> gaaa() const noexcept { return get<1, 3, 3, 3>(); }
         /// @brief Return the (z, x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxxy() const noexcept { return { z, x, x, y }; }
+		forcedinline vec4<T> zxxy() const noexcept { return get<2, 0, 0, 1>(); }
         /// @brief Return the (g, a, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaar() const noexcept { return { g, a, a, r }; }
+        forcedinline vec4<T> gaar() const noexcept { return get<1, 3, 3, 0>(); }
         /// @brief Return the (z, x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxxz() const noexcept { return { z, x, x, z }; }
+		forcedinline vec4<T> zxxz() const noexcept { return get<2, 0, 0, 2>(); }
         /// @brief Return the (g, a, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaag() const noexcept { return { g, a, a, g }; }
+        forcedinline vec4<T> gaag() const noexcept { return get<1, 3, 3, 1>(); }
         /// @brief Return the (z, x, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxxw() const noexcept { return { z, x, x, w }; }
+		forcedinline vec4<T> zxxw() const noexcept { return get<2, 0, 0, 3>(); }
         /// @brief Return the (g, a, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaab() const noexcept { return { g, a, a, b }; }
+        forcedinline vec4<T> gaab() const noexcept { return get<1, 3, 3, 2>(); }
         /// @brief Return the (z, x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxyx() const noexcept { return { z, x, y, x }; }
+		forcedinline vec4<T> zxyx() const noexcept { return get<2, 0, 1, 0>(); }
         /// @brief Return the (g, a, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gara() const noexcept { return { g, a, r, a }; }
+        forcedinline vec4<T> gara() const noexcept { return get<1, 3, 0, 3>(); }
         /// @brief Return the (z, x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxyy() const noexcept { return { z, x, y, y }; }
+		forcedinline vec4<T> zxyy() const noexcept { return get<2, 0, 1, 1>(); }
         /// @brief Return the (g, a, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> garr() const noexcept { return { g, a, r, r }; }
+        forcedinline vec4<T> garr() const noexcept { return get<1, 3, 0, 0>(); }
         /// @brief Return the (z, x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxyz() const noexcept { return { z, x, y, z }; }
+		forcedinline vec4<T> zxyz() const noexcept { return get<2, 0, 1, 2>(); }
         /// @brief Return the (g, a, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> garg() const noexcept { return { g, a, r, g }; }
+        forcedinline vec4<T> garg() const noexcept { return get<1, 3, 0, 1>(); }
         /// @brief Return the (z, x, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxyw() const noexcept { return { z, x, y, w }; }
+		forcedinline vec4<T> zxyw() const noexcept { return get<2, 0, 1, 3>(); }
         /// @brief Return the (g, a, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> garb() const noexcept { return { g, a, r, b }; }
+        forcedinline vec4<T> garb() const noexcept { return get<1, 3, 0, 2>(); }
         /// @brief Return the (z, x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxzx() const noexcept { return { z, x, z, x }; }
+		forcedinline vec4<T> zxzx() const noexcept { return get<2, 0, 2, 0>(); }
         /// @brief Return the (g, a, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaga() const noexcept { return { g, a, g, a }; }
+        forcedinline vec4<T> gaga() const noexcept { return get<1, 3, 1, 3>(); }
         /// @brief Return the (z, x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxzy() const noexcept { return { z, x, z, y }; }
+		forcedinline vec4<T> zxzy() const noexcept { return get<2, 0, 2, 1>(); }
         /// @brief Return the (g, a, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gagr() const noexcept { return { g, a, g, r }; }
+        forcedinline vec4<T> gagr() const noexcept { return get<1, 3, 1, 0>(); }
         /// @brief Return the (z, x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxzz() const noexcept { return { z, x, z, z }; }
+		forcedinline vec4<T> zxzz() const noexcept { return get<2, 0, 2, 2>(); }
         /// @brief Return the (g, a, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gagg() const noexcept { return { g, a, g, g }; }
+        forcedinline vec4<T> gagg() const noexcept { return get<1, 3, 1, 1>(); }
         /// @brief Return the (z, x, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxzw() const noexcept { return { z, x, z, w }; }
+		forcedinline vec4<T> zxzw() const noexcept { return get<2, 0, 2, 3>(); }
         /// @brief Return the (g, a, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gagb() const noexcept { return { g, a, g, b }; }
+        forcedinline vec4<T> gagb() const noexcept { return get<1, 3, 1, 2>(); }
         /// @brief Return the (z, x, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxwx() const noexcept { return { z, x, w, x }; }
+		forcedinline vec4<T> zxwx() const noexcept { return get<2, 0, 3, 0>(); }
         /// @brief Return the (g, a, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gaba() const noexcept { return { g, a, b, a }; }
+        forcedinline vec4<T> gaba() const noexcept { return get<1, 3, 2, 3>(); }
         /// @brief Return the (z, x, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxwy() const noexcept { return { z, x, w, y }; }
+		forcedinline vec4<T> zxwy() const noexcept { return get<2, 0, 3, 1>(); }
         /// @brief Return the (g, a, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gabr() const noexcept { return { g, a, b, r }; }
+        forcedinline vec4<T> gabr() const noexcept { return get<1, 3, 2, 0>(); }
         /// @brief Return the (z, x, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxwz() const noexcept { return { z, x, w, z }; }
+		forcedinline vec4<T> zxwz() const noexcept { return get<2, 0, 3, 2>(); }
         /// @brief Return the (g, a, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gabg() const noexcept { return { g, a, b, g }; }
+        forcedinline vec4<T> gabg() const noexcept { return get<1, 3, 2, 1>(); }
         /// @brief Return the (z, x, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zxww() const noexcept { return { z, x, w, w }; }
+		forcedinline vec4<T> zxww() const noexcept { return get<2, 0, 3, 3>(); }
         /// @brief Return the (g, a, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gabb() const noexcept { return { g, a, b, b }; }
+        forcedinline vec4<T> gabb() const noexcept { return get<1, 3, 2, 2>(); }
         /// @brief Return the (z, y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyxx() const noexcept { return { z, y, x, x }; }
+		forcedinline vec4<T> zyxx() const noexcept { return get<2, 1, 0, 0>(); }
         /// @brief Return the (g, r, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> graa() const noexcept { return { g, r, a, a }; }
+        forcedinline vec4<T> graa() const noexcept { return get<1, 0, 3, 3>(); }
         /// @brief Return the (z, y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyxy() const noexcept { return { z, y, x, y }; }
+		forcedinline vec4<T> zyxy() const noexcept { return get<2, 1, 0, 1>(); }
         /// @brief Return the (g, r, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grar() const noexcept { return { g, r, a, r }; }
+        forcedinline vec4<T> grar() const noexcept { return get<1, 0, 3, 0>(); }
         /// @brief Return the (z, y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyxz() const noexcept { return { z, y, x, z }; }
+		forcedinline vec4<T> zyxz() const noexcept { return get<2, 1, 0, 2>(); }
         /// @brief Return the (g, r, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grag() const noexcept { return { g, r, a, g }; }
+        forcedinline vec4<T> grag() const noexcept { return get<1, 0, 3, 1>(); }
         /// @brief Return the (z, y, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyxw() const noexcept { return { z, y, x, w }; }
+		forcedinline vec4<T> zyxw() const noexcept { return get<2, 1, 0, 3>(); }
         /// @brief Return the (g, r, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grab() const noexcept { return { g, r, a, b }; }
+        forcedinline vec4<T> grab() const noexcept { return get<1, 0, 3, 2>(); }
         /// @brief Return the (z, y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyyx() const noexcept { return { z, y, y, x }; }
+		forcedinline vec4<T> zyyx() const noexcept { return get<2, 1, 1, 0>(); }
         /// @brief Return the (g, r, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grra() const noexcept { return { g, r, r, a }; }
+        forcedinline vec4<T> grra() const noexcept { return get<1, 0, 0, 3>(); }
         /// @brief Return the (z, y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyyy() const noexcept { return { z, y, y, y }; }
+		forcedinline vec4<T> zyyy() const noexcept { return get<2, 1, 1, 1>(); }
         /// @brief Return the (g, r, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grrr() const noexcept { return { g, r, r, r }; }
+        forcedinline vec4<T> grrr() const noexcept { return get<1, 0, 0, 0>(); }
         /// @brief Return the (z, y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyyz() const noexcept { return { z, y, y, z }; }
+		forcedinline vec4<T> zyyz() const noexcept { return get<2, 1, 1, 2>(); }
         /// @brief Return the (g, r, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grrg() const noexcept { return { g, r, r, g }; }
+        forcedinline vec4<T> grrg() const noexcept { return get<1, 0, 0, 1>(); }
         /// @brief Return the (z, y, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyyw() const noexcept { return { z, y, y, w }; }
+		forcedinline vec4<T> zyyw() const noexcept { return get<2, 1, 1, 3>(); }
         /// @brief Return the (g, r, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grrb() const noexcept { return { g, r, r, b }; }
+        forcedinline vec4<T> grrb() const noexcept { return get<1, 0, 0, 2>(); }
         /// @brief Return the (z, y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyzx() const noexcept { return { z, y, z, x }; }
+		forcedinline vec4<T> zyzx() const noexcept { return get<2, 1, 2, 0>(); }
         /// @brief Return the (g, r, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grga() const noexcept { return { g, r, g, a }; }
+        forcedinline vec4<T> grga() const noexcept { return get<1, 0, 1, 3>(); }
         /// @brief Return the (z, y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyzy() const noexcept { return { z, y, z, y }; }
+		forcedinline vec4<T> zyzy() const noexcept { return get<2, 1, 2, 1>(); }
         /// @brief Return the (g, r, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grgr() const noexcept { return { g, r, g, r }; }
+        forcedinline vec4<T> grgr() const noexcept { return get<1, 0, 1, 0>(); }
         /// @brief Return the (z, y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyzz() const noexcept { return { z, y, z, z }; }
+		forcedinline vec4<T> zyzz() const noexcept { return get<2, 1, 2, 2>(); }
         /// @brief Return the (g, r, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grgg() const noexcept { return { g, r, g, g }; }
+        forcedinline vec4<T> grgg() const noexcept { return get<1, 0, 1, 1>(); }
         /// @brief Return the (z, y, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyzw() const noexcept { return { z, y, z, w }; }
+		forcedinline vec4<T> zyzw() const noexcept { return get<2, 1, 2, 3>(); }
         /// @brief Return the (g, r, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grgb() const noexcept { return { g, r, g, b }; }
+        forcedinline vec4<T> grgb() const noexcept { return get<1, 0, 1, 2>(); }
         /// @brief Return the (z, y, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zywx() const noexcept { return { z, y, w, x }; }
+		forcedinline vec4<T> zywx() const noexcept { return get<2, 1, 3, 0>(); }
         /// @brief Return the (g, r, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grba() const noexcept { return { g, r, b, a }; }
+        forcedinline vec4<T> grba() const noexcept { return get<1, 0, 2, 3>(); }
         /// @brief Return the (z, y, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zywy() const noexcept { return { z, y, w, y }; }
+		forcedinline vec4<T> zywy() const noexcept { return get<2, 1, 3, 1>(); }
         /// @brief Return the (g, r, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grbr() const noexcept { return { g, r, b, r }; }
+        forcedinline vec4<T> grbr() const noexcept { return get<1, 0, 2, 0>(); }
         /// @brief Return the (z, y, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zywz() const noexcept { return { z, y, w, z }; }
+		forcedinline vec4<T> zywz() const noexcept { return get<2, 1, 3, 2>(); }
         /// @brief Return the (g, r, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grbg() const noexcept { return { g, r, b, g }; }
+        forcedinline vec4<T> grbg() const noexcept { return get<1, 0, 2, 1>(); }
         /// @brief Return the (z, y, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zyww() const noexcept { return { z, y, w, w }; }
+		forcedinline vec4<T> zyww() const noexcept { return get<2, 1, 3, 3>(); }
         /// @brief Return the (g, r, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> grbb() const noexcept { return { g, r, b, b }; }
+        forcedinline vec4<T> grbb() const noexcept { return get<1, 0, 2, 2>(); }
         /// @brief Return the (z, z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzxx() const noexcept { return { z, z, x, x }; }
+		forcedinline vec4<T> zzxx() const noexcept { return get<2, 2, 0, 0>(); }
         /// @brief Return the (g, g, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggaa() const noexcept { return { g, g, a, a }; }
+        forcedinline vec4<T> ggaa() const noexcept { return get<1, 1, 3, 3>(); }
         /// @brief Return the (z, z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzxy() const noexcept { return { z, z, x, y }; }
+		forcedinline vec4<T> zzxy() const noexcept { return get<2, 2, 0, 1>(); }
         /// @brief Return the (g, g, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggar() const noexcept { return { g, g, a, r }; }
+        forcedinline vec4<T> ggar() const noexcept { return get<1, 1, 3, 0>(); }
         /// @brief Return the (z, z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzxz() const noexcept { return { z, z, x, z }; }
+		forcedinline vec4<T> zzxz() const noexcept { return get<2, 2, 0, 2>(); }
         /// @brief Return the (g, g, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggag() const noexcept { return { g, g, a, g }; }
+        forcedinline vec4<T> ggag() const noexcept { return get<1, 1, 3, 1>(); }
         /// @brief Return the (z, z, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzxw() const noexcept { return { z, z, x, w }; }
+		forcedinline vec4<T> zzxw() const noexcept { return get<2, 2, 0, 3>(); }
         /// @brief Return the (g, g, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggab() const noexcept { return { g, g, a, b }; }
+        forcedinline vec4<T> ggab() const noexcept { return get<1, 1, 3, 2>(); }
         /// @brief Return the (z, z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzyx() const noexcept { return { z, z, y, x }; }
+		forcedinline vec4<T> zzyx() const noexcept { return get<2, 2, 1, 0>(); }
         /// @brief Return the (g, g, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggra() const noexcept { return { g, g, r, a }; }
+        forcedinline vec4<T> ggra() const noexcept { return get<1, 1, 0, 3>(); }
         /// @brief Return the (z, z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzyy() const noexcept { return { z, z, y, y }; }
+		forcedinline vec4<T> zzyy() const noexcept { return get<2, 2, 1, 1>(); }
         /// @brief Return the (g, g, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggrr() const noexcept { return { g, g, r, r }; }
+        forcedinline vec4<T> ggrr() const noexcept { return get<1, 1, 0, 0>(); }
         /// @brief Return the (z, z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzyz() const noexcept { return { z, z, y, z }; }
+		forcedinline vec4<T> zzyz() const noexcept { return get<2, 2, 1, 2>(); }
         /// @brief Return the (g, g, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggrg() const noexcept { return { g, g, r, g }; }
+        forcedinline vec4<T> ggrg() const noexcept { return get<1, 1, 0, 1>(); }
         /// @brief Return the (z, z, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzyw() const noexcept { return { z, z, y, w }; }
+		forcedinline vec4<T> zzyw() const noexcept { return get<2, 2, 1, 3>(); }
         /// @brief Return the (g, g, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggrb() const noexcept { return { g, g, r, b }; }
+        forcedinline vec4<T> ggrb() const noexcept { return get<1, 1, 0, 2>(); }
         /// @brief Return the (z, z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzzx() const noexcept { return { z, z, z, x }; }
+		forcedinline vec4<T> zzzx() const noexcept { return get<2, 2, 2, 0>(); }
         /// @brief Return the (g, g, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggga() const noexcept { return { g, g, g, a }; }
+        forcedinline vec4<T> ggga() const noexcept { return get<1, 1, 1, 3>(); }
         /// @brief Return the (z, z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzzy() const noexcept { return { z, z, z, y }; }
+		forcedinline vec4<T> zzzy() const noexcept { return get<2, 2, 2, 1>(); }
         /// @brief Return the (g, g, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gggr() const noexcept { return { g, g, g, r }; }
+        forcedinline vec4<T> gggr() const noexcept { return get<1, 1, 1, 0>(); }
         /// @brief Return the (z, z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzzz() const noexcept { return { z, z, z, z }; }
+		forcedinline vec4<T> zzzz() const noexcept { return get<2, 2, 2, 2>(); }
         /// @brief Return the (g, g, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gggg() const noexcept { return { g, g, g, g }; }
+        forcedinline vec4<T> gggg() const noexcept { return get<1, 1, 1, 1>(); }
         /// @brief Return the (z, z, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzzw() const noexcept { return { z, z, z, w }; }
+		forcedinline vec4<T> zzzw() const noexcept { return get<2, 2, 2, 3>(); }
         /// @brief Return the (g, g, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gggb() const noexcept { return { g, g, g, b }; }
+        forcedinline vec4<T> gggb() const noexcept { return get<1, 1, 1, 2>(); }
         /// @brief Return the (z, z, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzwx() const noexcept { return { z, z, w, x }; }
+		forcedinline vec4<T> zzwx() const noexcept { return get<2, 2, 3, 0>(); }
         /// @brief Return the (g, g, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggba() const noexcept { return { g, g, b, a }; }
+        forcedinline vec4<T> ggba() const noexcept { return get<1, 1, 2, 3>(); }
         /// @brief Return the (z, z, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzwy() const noexcept { return { z, z, w, y }; }
+		forcedinline vec4<T> zzwy() const noexcept { return get<2, 2, 3, 1>(); }
         /// @brief Return the (g, g, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggbr() const noexcept { return { g, g, b, r }; }
+        forcedinline vec4<T> ggbr() const noexcept { return get<1, 1, 2, 0>(); }
         /// @brief Return the (z, z, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzwz() const noexcept { return { z, z, w, z }; }
+		forcedinline vec4<T> zzwz() const noexcept { return get<2, 2, 3, 2>(); }
         /// @brief Return the (g, g, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggbg() const noexcept { return { g, g, b, g }; }
+        forcedinline vec4<T> ggbg() const noexcept { return get<1, 1, 2, 1>(); }
         /// @brief Return the (z, z, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zzww() const noexcept { return { z, z, w, w }; }
+		forcedinline vec4<T> zzww() const noexcept { return get<2, 2, 3, 3>(); }
         /// @brief Return the (g, g, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> ggbb() const noexcept { return { g, g, b, b }; }
+        forcedinline vec4<T> ggbb() const noexcept { return get<1, 1, 2, 2>(); }
         /// @brief Return the (z, w, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwxx() const noexcept { return { z, w, x, x }; }
+		forcedinline vec4<T> zwxx() const noexcept { return get<2, 3, 0, 0>(); }
         /// @brief Return the (g, b, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbaa() const noexcept { return { g, b, a, a }; }
+        forcedinline vec4<T> gbaa() const noexcept { return get<1, 2, 3, 3>(); }
         /// @brief Return the (z, w, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwxy() const noexcept { return { z, w, x, y }; }
+		forcedinline vec4<T> zwxy() const noexcept { return get<2, 3, 0, 1>(); }
         /// @brief Return the (g, b, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbar() const noexcept { return { g, b, a, r }; }
+        forcedinline vec4<T> gbar() const noexcept { return get<1, 2, 3, 0>(); }
         /// @brief Return the (z, w, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwxz() const noexcept { return { z, w, x, z }; }
+		forcedinline vec4<T> zwxz() const noexcept { return get<2, 3, 0, 2>(); }
         /// @brief Return the (g, b, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbag() const noexcept { return { g, b, a, g }; }
+        forcedinline vec4<T> gbag() const noexcept { return get<1, 2, 3, 1>(); }
         /// @brief Return the (z, w, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwxw() const noexcept { return { z, w, x, w }; }
+		forcedinline vec4<T> zwxw() const noexcept { return get<2, 3, 0, 3>(); }
         /// @brief Return the (g, b, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbab() const noexcept { return { g, b, a, b }; }
+        forcedinline vec4<T> gbab() const noexcept { return get<1, 2, 3, 2>(); }
         /// @brief Return the (z, w, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwyx() const noexcept { return { z, w, y, x }; }
+		forcedinline vec4<T> zwyx() const noexcept { return get<2, 3, 1, 0>(); }
         /// @brief Return the (g, b, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbra() const noexcept { return { g, b, r, a }; }
+        forcedinline vec4<T> gbra() const noexcept { return get<1, 2, 0, 3>(); }
         /// @brief Return the (z, w, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwyy() const noexcept { return { z, w, y, y }; }
+		forcedinline vec4<T> zwyy() const noexcept { return get<2, 3, 1, 1>(); }
         /// @brief Return the (g, b, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbrr() const noexcept { return { g, b, r, r }; }
+        forcedinline vec4<T> gbrr() const noexcept { return get<1, 2, 0, 0>(); }
         /// @brief Return the (z, w, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwyz() const noexcept { return { z, w, y, z }; }
+		forcedinline vec4<T> zwyz() const noexcept { return get<2, 3, 1, 2>(); }
         /// @brief Return the (g, b, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbrg() const noexcept { return { g, b, r, g }; }
+        forcedinline vec4<T> gbrg() const noexcept { return get<1, 2, 0, 1>(); }
         /// @brief Return the (z, w, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwyw() const noexcept { return { z, w, y, w }; }
+		forcedinline vec4<T> zwyw() const noexcept { return get<2, 3, 1, 3>(); }
         /// @brief Return the (g, b, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbrb() const noexcept { return { g, b, r, b }; }
+        forcedinline vec4<T> gbrb() const noexcept { return get<1, 2, 0, 2>(); }
         /// @brief Return the (z, w, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwzx() const noexcept { return { z, w, z, x }; }
+		forcedinline vec4<T> zwzx() const noexcept { return get<2, 3, 2, 0>(); }
         /// @brief Return the (g, b, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbga() const noexcept { return { g, b, g, a }; }
+        forcedinline vec4<T> gbga() const noexcept { return get<1, 2, 1, 3>(); }
         /// @brief Return the (z, w, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwzy() const noexcept { return { z, w, z, y }; }
+		forcedinline vec4<T> zwzy() const noexcept { return get<2, 3, 2, 1>(); }
         /// @brief Return the (g, b, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbgr() const noexcept { return { g, b, g, r }; }
+        forcedinline vec4<T> gbgr() const noexcept { return get<1, 2, 1, 0>(); }
         /// @brief Return the (z, w, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwzz() const noexcept { return { z, w, z, z }; }
+		forcedinline vec4<T> zwzz() const noexcept { return get<2, 3, 2, 2>(); }
         /// @brief Return the (g, b, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbgg() const noexcept { return { g, b, g, g }; }
+        forcedinline vec4<T> gbgg() const noexcept { return get<1, 2, 1, 1>(); }
         /// @brief Return the (z, w, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwzw() const noexcept { return { z, w, z, w }; }
+		forcedinline vec4<T> zwzw() const noexcept { return get<2, 3, 2, 3>(); }
         /// @brief Return the (g, b, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbgb() const noexcept { return { g, b, g, b }; }
+        forcedinline vec4<T> gbgb() const noexcept { return get<1, 2, 1, 2>(); }
         /// @brief Return the (z, w, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwwx() const noexcept { return { z, w, w, x }; }
+		forcedinline vec4<T> zwwx() const noexcept { return get<2, 3, 3, 0>(); }
         /// @brief Return the (g, b, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbba() const noexcept { return { g, b, b, a }; }
+        forcedinline vec4<T> gbba() const noexcept { return get<1, 2, 2, 3>(); }
         /// @brief Return the (z, w, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwwy() const noexcept { return { z, w, w, y }; }
+		forcedinline vec4<T> zwwy() const noexcept { return get<2, 3, 3, 1>(); }
         /// @brief Return the (g, b, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbbr() const noexcept { return { g, b, b, r }; }
+        forcedinline vec4<T> gbbr() const noexcept { return get<1, 2, 2, 0>(); }
         /// @brief Return the (z, w, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwwz() const noexcept { return { z, w, w, z }; }
+		forcedinline vec4<T> zwwz() const noexcept { return get<2, 3, 3, 2>(); }
         /// @brief Return the (g, b, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbbg() const noexcept { return { g, b, b, g }; }
+        forcedinline vec4<T> gbbg() const noexcept { return get<1, 2, 2, 1>(); }
         /// @brief Return the (z, w, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> zwww() const noexcept { return { z, w, w, w }; }
+		forcedinline vec4<T> zwww() const noexcept { return get<2, 3, 3, 3>(); }
         /// @brief Return the (g, b, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> gbbb() const noexcept { return { g, b, b, b }; }
+        forcedinline vec4<T> gbbb() const noexcept { return get<1, 2, 2, 2>(); }
 
         /// @brief Return the (w, x, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxxx() const noexcept { return { w, x, x, x }; }
+		forcedinline vec4<T> wxxx() const noexcept { return get<3, 0, 0, 0>(); }
         /// @brief Return the (b, a, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baaa() const noexcept { return { b, a, a, a }; }
+        forcedinline vec4<T> baaa() const noexcept { return get<2, 3, 3, 3>(); }
         /// @brief Return the (w, x, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxxy() const noexcept { return { w, x, x, y }; }
+		forcedinline vec4<T> wxxy() const noexcept { return get<3, 0, 0, 1>(); }
         /// @brief Return the (b, a, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baar() const noexcept { return { b, a, a, r }; }
+        forcedinline vec4<T> baar() const noexcept { return get<2, 3, 3, 0>(); }
         /// @brief Return the (w, x, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxxz() const noexcept { return { w, x, x, z }; }
+		forcedinline vec4<T> wxxz() const noexcept { return get<3, 0, 0, 2>(); }
         /// @brief Return the (b, a, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baag() const noexcept { return { b, a, a, g }; }
+        forcedinline vec4<T> baag() const noexcept { return get<2, 3, 3, 1>(); }
         /// @brief Return the (w, x, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxxw() const noexcept { return { w, x, x, w }; }
+		forcedinline vec4<T> wxxw() const noexcept { return get<3, 0, 0, 3>(); }
         /// @brief Return the (b, a, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baab() const noexcept { return { b, a, a, b }; }
+        forcedinline vec4<T> baab() const noexcept { return get<2, 3, 3, 2>(); }
         /// @brief Return the (w, x, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxyx() const noexcept { return { w, x, y, x }; }
+		forcedinline vec4<T> wxyx() const noexcept { return get<3, 0, 1, 0>(); }
         /// @brief Return the (b, a, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bara() const noexcept { return { b, a, r, a }; }
+        forcedinline vec4<T> bara() const noexcept { return get<2, 3, 0, 3>(); }
         /// @brief Return the (w, x, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxyy() const noexcept { return { w, x, y, y }; }
+		forcedinline vec4<T> wxyy() const noexcept { return get<3, 0, 1, 1>(); }
         /// @brief Return the (b, a, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> barr() const noexcept { return { b, a, r, r }; }
+        forcedinline vec4<T> barr() const noexcept { return get<2, 3, 0, 0>(); }
         /// @brief Return the (w, x, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxyz() const noexcept { return { w, x, y, z }; }
+		forcedinline vec4<T> wxyz() const noexcept { return get<3, 0, 1, 2>(); }
         /// @brief Return the (b, a, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> barg() const noexcept { return { b, a, r, g }; }
+        forcedinline vec4<T> barg() const noexcept { return get<2, 3, 0, 1>(); }
         /// @brief Return the (w, x, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxyw() const noexcept { return { w, x, y, w }; }
+		forcedinline vec4<T> wxyw() const noexcept { return get<3, 0, 1, 3>(); }
         /// @brief Return the (b, a, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> barb() const noexcept { return { b, a, r, b }; }
+        forcedinline vec4<T> barb() const noexcept { return get<2, 3, 0, 2>(); }
         /// @brief Return the (w, x, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxzx() const noexcept { return { w, x, z, x }; }
+		forcedinline vec4<T> wxzx() const noexcept { return get<3, 0, 2, 0>(); }
         /// @brief Return the (b, a, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baga() const noexcept { return { b, a, g, a }; }
+        forcedinline vec4<T> baga() const noexcept { return get<2, 3, 1, 3>(); }
         /// @brief Return the (w, x, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxzy() const noexcept { return { w, x, z, y }; }
+		forcedinline vec4<T> wxzy() const noexcept { return get<3, 0, 2, 1>(); }
         /// @brief Return the (b, a, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bagr() const noexcept { return { b, a, g, r }; }
+        forcedinline vec4<T> bagr() const noexcept { return get<2, 3, 1, 0>(); }
         /// @brief Return the (w, x, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxzz() const noexcept { return { w, x, z, z }; }
+		forcedinline vec4<T> wxzz() const noexcept { return get<3, 0, 2, 2>(); }
         /// @brief Return the (b, a, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bagg() const noexcept { return { b, a, g, g }; }
+        forcedinline vec4<T> bagg() const noexcept { return get<2, 3, 1, 1>(); }
         /// @brief Return the (w, x, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxzw() const noexcept { return { w, x, z, w }; }
+		forcedinline vec4<T> wxzw() const noexcept { return get<3, 0, 2, 3>(); }
         /// @brief Return the (b, a, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bagb() const noexcept { return { b, a, g, b }; }
+        forcedinline vec4<T> bagb() const noexcept { return get<2, 3, 1, 2>(); }
         /// @brief Return the (w, x, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxwx() const noexcept { return { w, x, w, x }; }
+		forcedinline vec4<T> wxwx() const noexcept { return get<3, 0, 3, 0>(); }
         /// @brief Return the (b, a, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> baba() const noexcept { return { b, a, b, a }; }
+        forcedinline vec4<T> baba() const noexcept { return get<2, 3, 2, 3>(); }
         /// @brief Return the (w, x, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxwy() const noexcept { return { w, x, w, y }; }
+		forcedinline vec4<T> wxwy() const noexcept { return get<3, 0, 3, 1>(); }
         /// @brief Return the (b, a, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> babr() const noexcept { return { b, a, b, r }; }
+        forcedinline vec4<T> babr() const noexcept { return get<2, 3, 2, 0>(); }
         /// @brief Return the (w, x, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxwz() const noexcept { return { w, x, w, z }; }
+		forcedinline vec4<T> wxwz() const noexcept { return get<3, 0, 3, 2>(); }
         /// @brief Return the (b, a, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> babg() const noexcept { return { b, a, b, g }; }
+        forcedinline vec4<T> babg() const noexcept { return get<2, 3, 2, 1>(); }
         /// @brief Return the (w, x, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wxww() const noexcept { return { w, x, w, w }; }
+		forcedinline vec4<T> wxww() const noexcept { return get<3, 0, 3, 3>(); }
         /// @brief Return the (b, a, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> babb() const noexcept { return { b, a, b, b }; }
+        forcedinline vec4<T> babb() const noexcept { return get<2, 3, 2, 2>(); }
         /// @brief Return the (w, y, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyxx() const noexcept { return { w, y, x, x }; }
+		forcedinline vec4<T> wyxx() const noexcept { return get<3, 1, 0, 0>(); }
         /// @brief Return the (b, r, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> braa() const noexcept { return { b, r, a, a }; }
+        forcedinline vec4<T> braa() const noexcept { return get<2, 0, 3, 3>(); }
         /// @brief Return the (w, y, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyxy() const noexcept { return { w, y, x, y }; }
+		forcedinline vec4<T> wyxy() const noexcept { return get<3, 1, 0, 1>(); }
         /// @brief Return the (b, r, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brar() const noexcept { return { b, r, a, r }; }
+        forcedinline vec4<T> brar() const noexcept { return get<2, 0, 3, 0>(); }
         /// @brief Return the (w, y, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyxz() const noexcept { return { w, y, x, z }; }
+		forcedinline vec4<T> wyxz() const noexcept { return get<3, 1, 0, 2>(); }
         /// @brief Return the (b, r, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brag() const noexcept { return { b, r, a, g }; }
+        forcedinline vec4<T> brag() const noexcept { return get<2, 0, 3, 1>(); }
         /// @brief Return the (w, y, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyxw() const noexcept { return { w, y, x, w }; }
+		forcedinline vec4<T> wyxw() const noexcept { return get<3, 1, 0, 3>(); }
         /// @brief Return the (b, r, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brab() const noexcept { return { b, r, a, b }; }
+        forcedinline vec4<T> brab() const noexcept { return get<2, 0, 3, 2>(); }
         /// @brief Return the (w, y, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyyx() const noexcept { return { w, y, y, x }; }
+		forcedinline vec4<T> wyyx() const noexcept { return get<3, 1, 1, 0>(); }
         /// @brief Return the (b, r, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brra() const noexcept { return { b, r, r, a }; }
+        forcedinline vec4<T> brra() const noexcept { return get<2, 0, 0, 3>(); }
         /// @brief Return the (w, y, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyyy() const noexcept { return { w, y, y, y }; }
+		forcedinline vec4<T> wyyy() const noexcept { return get<3, 1, 1, 1>(); }
         /// @brief Return the (b, r, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brrr() const noexcept { return { b, r, r, r }; }
+        forcedinline vec4<T> brrr() const noexcept { return get<2, 0, 0, 0>(); }
         /// @brief Return the (w, y, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyyz() const noexcept { return { w, y, y, z }; }
+		forcedinline vec4<T> wyyz() const noexcept { return get<3, 1, 1, 2>(); }
         /// @brief Return the (b, r, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brrg() const noexcept { return { b, r, r, g }; }
+        forcedinline vec4<T> brrg() const noexcept { return get<2, 0, 0, 1>(); }
         /// @brief Return the (w, y, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyyw() const noexcept { return { w, y, y, w }; }
+		forcedinline vec4<T> wyyw() const noexcept { return get<3, 1, 1, 3>(); }
         /// @brief Return the (b, r, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brrb() const noexcept { return { b, r, r, b }; }
+        forcedinline vec4<T> brrb() const noexcept { return get<2, 0, 0, 2>(); }
         /// @brief Return the (w, y, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyzx() const noexcept { return { w, y, z, x }; }
+		forcedinline vec4<T> wyzx() const noexcept { return get<3, 1, 2, 0>(); }
         /// @brief Return the (b, r, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brga() const noexcept { return { b, r, g, a }; }
+        forcedinline vec4<T> brga() const noexcept { return get<2, 0, 1, 3>(); }
         /// @brief Return the (w, y, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyzy() const noexcept { return { w, y, z, y }; }
+		forcedinline vec4<T> wyzy() const noexcept { return get<3, 1, 2, 1>(); }
         /// @brief Return the (b, r, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brgr() const noexcept { return { b, r, g, r }; }
+        forcedinline vec4<T> brgr() const noexcept { return get<2, 0, 1, 0>(); }
         /// @brief Return the (w, y, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyzz() const noexcept { return { w, y, z, z }; }
+		forcedinline vec4<T> wyzz() const noexcept { return get<3, 1, 2, 2>(); }
         /// @brief Return the (b, r, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brgg() const noexcept { return { b, r, g, g }; }
+        forcedinline vec4<T> brgg() const noexcept { return get<2, 0, 1, 1>(); }
         /// @brief Return the (w, y, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyzw() const noexcept { return { w, y, z, w }; }
+		forcedinline vec4<T> wyzw() const noexcept { return get<3, 1, 2, 3>(); }
         /// @brief Return the (b, r, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brgb() const noexcept { return { b, r, g, b }; }
+        forcedinline vec4<T> brgb() const noexcept { return get<2, 0, 1, 2>(); }
         /// @brief Return the (w, y, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wywx() const noexcept { return { w, y, w, x }; }
+		forcedinline vec4<T> wywx() const noexcept { return get<3, 1, 3, 0>(); }
         /// @brief Return the (b, r, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brba() const noexcept { return { b, r, b, a }; }
+        forcedinline vec4<T> brba() const noexcept { return get<2, 0, 2, 3>(); }
         /// @brief Return the (w, y, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wywy() const noexcept { return { w, y, w, y }; }
+		forcedinline vec4<T> wywy() const noexcept { return get<3, 1, 3, 1>(); }
         /// @brief Return the (b, r, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brbr() const noexcept { return { b, r, b, r }; }
+        forcedinline vec4<T> brbr() const noexcept { return get<2, 0, 2, 0>(); }
         /// @brief Return the (w, y, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wywz() const noexcept { return { w, y, w, z }; }
+		forcedinline vec4<T> wywz() const noexcept { return get<3, 1, 3, 2>(); }
         /// @brief Return the (b, r, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brbg() const noexcept { return { b, r, b, g }; }
+        forcedinline vec4<T> brbg() const noexcept { return get<2, 0, 2, 1>(); }
         /// @brief Return the (w, y, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wyww() const noexcept { return { w, y, w, w }; }
+		forcedinline vec4<T> wyww() const noexcept { return get<3, 1, 3, 3>(); }
         /// @brief Return the (b, r, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> brbb() const noexcept { return { b, r, b, b }; }
+        forcedinline vec4<T> brbb() const noexcept { return get<2, 0, 2, 2>(); }
         /// @brief Return the (w, z, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzxx() const noexcept { return { w, z, x, x }; }
+		forcedinline vec4<T> wzxx() const noexcept { return get<3, 2, 0, 0>(); }
         /// @brief Return the (b, g, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgaa() const noexcept { return { b, g, a, a }; }
+        forcedinline vec4<T> bgaa() const noexcept { return get<2, 1, 3, 3>(); }
         /// @brief Return the (w, z, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzxy() const noexcept { return { w, z, x, y }; }
+		forcedinline vec4<T> wzxy() const noexcept { return get<3, 2, 0, 1>(); }
         /// @brief Return the (b, g, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgar() const noexcept { return { b, g, a, r }; }
+        forcedinline vec4<T> bgar() const noexcept { return get<2, 1, 3, 0>(); }
         /// @brief Return the (w, z, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzxz() const noexcept { return { w, z, x, z }; }
+		forcedinline vec4<T> wzxz() const noexcept { return get<3, 2, 0, 2>(); }
         /// @brief Return the (b, g, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgag() const noexcept { return { b, g, a, g }; }
+        forcedinline vec4<T> bgag() const noexcept { return get<2, 1, 3, 1>(); }
         /// @brief Return the (w, z, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzxw() const noexcept { return { w, z, x, w }; }
+		forcedinline vec4<T> wzxw() const noexcept { return get<3, 2, 0, 3>(); }
         /// @brief Return the (b, g, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgab() const noexcept { return { b, g, a, b }; }
+        forcedinline vec4<T> bgab() const noexcept { return get<2, 1, 3, 2>(); }
         /// @brief Return the (w, z, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzyx() const noexcept { return { w, z, y, x }; }
+		forcedinline vec4<T> wzyx() const noexcept { return get<3, 2, 1, 0>(); }
         /// @brief Return the (b, g, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgra() const noexcept { return { b, g, r, a }; }
+        forcedinline vec4<T> bgra() const noexcept { return get<2, 1, 0, 3>(); }
         /// @brief Return the (w, z, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzyy() const noexcept { return { w, z, y, y }; }
+		forcedinline vec4<T> wzyy() const noexcept { return get<3, 2, 1, 1>(); }
         /// @brief Return the (b, g, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgrr() const noexcept { return { b, g, r, r }; }
+        forcedinline vec4<T> bgrr() const noexcept { return get<2, 1, 0, 0>(); }
         /// @brief Return the (w, z, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzyz() const noexcept { return { w, z, y, z }; }
+		forcedinline vec4<T> wzyz() const noexcept { return get<3, 2, 1, 2>(); }
         /// @brief Return the (b, g, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgrg() const noexcept { return { b, g, r, g }; }
+        forcedinline vec4<T> bgrg() const noexcept { return get<2, 1, 0, 1>(); }
         /// @brief Return the (w, z, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzyw() const noexcept { return { w, z, y, w }; }
+		forcedinline vec4<T> wzyw() const noexcept { return get<3, 2, 1, 3>(); }
         /// @brief Return the (b, g, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgrb() const noexcept { return { b, g, r, b }; }
+        forcedinline vec4<T> bgrb() const noexcept { return get<2, 1, 0, 2>(); }
         /// @brief Return the (w, z, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzzx() const noexcept { return { w, z, z, x }; }
+		forcedinline vec4<T> wzzx() const noexcept { return get<3, 2, 2, 0>(); }
         /// @brief Return the (b, g, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgga() const noexcept { return { b, g, g, a }; }
+        forcedinline vec4<T> bgga() const noexcept { return get<2, 1, 1, 3>(); }
         /// @brief Return the (w, z, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzzy() const noexcept { return { w, z, z, y }; }
+		forcedinline vec4<T> wzzy() const noexcept { return get<3, 2, 2, 1>(); }
         /// @brief Return the (b, g, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bggr() const noexcept { return { b, g, g, r }; }
+        forcedinline vec4<T> bggr() const noexcept { return get<2, 1, 1, 0>(); }
         /// @brief Return the (w, z, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzzz() const noexcept { return { w, z, z, z }; }
+		forcedinline vec4<T> wzzz() const noexcept { return get<3, 2, 2, 2>(); }
         /// @brief Return the (b, g, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bggg() const noexcept { return { b, g, g, g }; }
+        forcedinline vec4<T> bggg() const noexcept { return get<2, 1, 1, 1>(); }
         /// @brief Return the (w, z, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzzw() const noexcept { return { w, z, z, w }; }
+		forcedinline vec4<T> wzzw() const noexcept { return get<3, 2, 2, 3>(); }
         /// @brief Return the (b, g, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bggb() const noexcept { return { b, g, g, b }; }
+        forcedinline vec4<T> bggb() const noexcept { return get<2, 1, 1, 2>(); }
         /// @brief Return the (w, z, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzwx() const noexcept { return { w, z, w, x }; }
+		forcedinline vec4<T> wzwx() const noexcept { return get<3, 2, 3, 0>(); }
         /// @brief Return the (b, g, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgba() const noexcept { return { b, g, b, a }; }
+        forcedinline vec4<T> bgba() const noexcept { return get<2, 1, 2, 3>(); }
         /// @brief Return the (w, z, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzwy() const noexcept { return { w, z, w, y }; }
+		forcedinline vec4<T> wzwy() const noexcept { return get<3, 2, 3, 1>(); }
         /// @brief Return the (b, g, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgbr() const noexcept { return { b, g, b, r }; }
+        forcedinline vec4<T> bgbr() const noexcept { return get<2, 1, 2, 0>(); }
         /// @brief Return the (w, z, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzwz() const noexcept { return { w, z, w, z }; }
+		forcedinline vec4<T> wzwz() const noexcept { return get<3, 2, 3, 2>(); }
         /// @brief Return the (b, g, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgbg() const noexcept { return { b, g, b, g }; }
+        forcedinline vec4<T> bgbg() const noexcept { return get<2, 1, 2, 1>(); }
         /// @brief Return the (w, z, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wzww() const noexcept { return { w, z, w, w }; }
+		forcedinline vec4<T> wzww() const noexcept { return get<3, 2, 3, 3>(); }
         /// @brief Return the (b, g, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bgbb() const noexcept { return { b, g, b, b }; }
+        forcedinline vec4<T> bgbb() const noexcept { return get<2, 1, 2, 2>(); }
         /// @brief Return the (w, w, x, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwxx() const noexcept { return { w, w, x, x }; }
+		forcedinline vec4<T> wwxx() const noexcept { return get<3, 3, 0, 0>(); }
         /// @brief Return the (b, b, a, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbaa() const noexcept { return { b, b, a, a }; }
+        forcedinline vec4<T> bbaa() const noexcept { return get<2, 2, 3, 3>(); }
         /// @brief Return the (w, w, x, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwxy() const noexcept { return { w, w, x, y }; }
+		forcedinline vec4<T> wwxy() const noexcept { return get<3, 3, 0, 1>(); }
         /// @brief Return the (b, b, a, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbar() const noexcept { return { b, b, a, r }; }
+        forcedinline vec4<T> bbar() const noexcept { return get<2, 2, 3, 0>(); }
         /// @brief Return the (w, w, x, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwxz() const noexcept { return { w, w, x, z }; }
+		forcedinline vec4<T> wwxz() const noexcept { return get<3, 3, 0, 2>(); }
         /// @brief Return the (b, b, a, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbag() const noexcept { return { b, b, a, g }; }
+        forcedinline vec4<T> bbag() const noexcept { return get<2, 2, 3, 1>(); }
         /// @brief Return the (w, w, x, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwxw() const noexcept { return { w, w, x, w }; }
+		forcedinline vec4<T> wwxw() const noexcept { return get<3, 3, 0, 3>(); }
         /// @brief Return the (b, b, a, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbab() const noexcept { return { b, b, a, b }; }
+        forcedinline vec4<T> bbab() const noexcept { return get<2, 2, 3, 2>(); }
         /// @brief Return the (w, w, y, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwyx() const noexcept { return { w, w, y, x }; }
+		forcedinline vec4<T> wwyx() const noexcept { return get<3, 3, 1, 0>(); }
         /// @brief Return the (b, b, r, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbra() const noexcept { return { b, b, r, a }; }
+        forcedinline vec4<T> bbra() const noexcept { return get<2, 2, 0, 3>(); }
         /// @brief Return the (w, w, y, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwyy() const noexcept { return { w, w, y, y }; }
+		forcedinline vec4<T> wwyy() const noexcept { return get<3, 3, 1, 1>(); }
         /// @brief Return the (b, b, r, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbrr() const noexcept { return { b, b, r, r }; }
+        forcedinline vec4<T> bbrr() const noexcept { return get<2, 2, 0, 0>(); }
         /// @brief Return the (w, w, y, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwyz() const noexcept { return { w, w, y, z }; }
+		forcedinline vec4<T> wwyz() const noexcept { return get<3, 3, 1, 2>(); }
         /// @brief Return the (b, b, r, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbrg() const noexcept { return { b, b, r, g }; }
+        forcedinline vec4<T> bbrg() const noexcept { return get<2, 2, 0, 1>(); }
         /// @brief Return the (w, w, y, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwyw() const noexcept { return { w, w, y, w }; }
+		forcedinline vec4<T> wwyw() const noexcept { return get<3, 3, 1, 3>(); }
         /// @brief Return the (b, b, r, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbrb() const noexcept { return { b, b, r, b }; }
+        forcedinline vec4<T> bbrb() const noexcept { return get<2, 2, 0, 2>(); }
         /// @brief Return the (w, w, z, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwzx() const noexcept { return { w, w, z, x }; }
+		forcedinline vec4<T> wwzx() const noexcept { return get<3, 3, 2, 0>(); }
         /// @brief Return the (b, b, g, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbga() const noexcept { return { b, b, g, a }; }
+        forcedinline vec4<T> bbga() const noexcept { return get<2, 2, 1, 3>(); }
         /// @brief Return the (w, w, z, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwzy() const noexcept { return { w, w, z, y }; }
+		forcedinline vec4<T> wwzy() const noexcept { return get<3, 3, 2, 1>(); }
         /// @brief Return the (b, b, g, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbgr() const noexcept { return { b, b, g, r }; }
+        forcedinline vec4<T> bbgr() const noexcept { return get<2, 2, 1, 0>(); }
         /// @brief Return the (w, w, z, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwzz() const noexcept { return { w, w, z, z }; }
+		forcedinline vec4<T> wwzz() const noexcept { return get<3, 3, 2, 2>(); }
         /// @brief Return the (b, b, g, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbgg() const noexcept { return { b, b, g, g }; }
+        forcedinline vec4<T> bbgg() const noexcept { return get<2, 2, 1, 1>(); }
         /// @brief Return the (w, w, z, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwzw() const noexcept { return { w, w, z, w }; }
+		forcedinline vec4<T> wwzw() const noexcept { return get<3, 3, 2, 3>(); }
         /// @brief Return the (b, b, g, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbgb() const noexcept { return { b, b, g, b }; }
+        forcedinline vec4<T> bbgb() const noexcept { return get<2, 2, 1, 2>(); }
         /// @brief Return the (w, w, w, x) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwwx() const noexcept { return { w, w, w, x }; }
+		forcedinline vec4<T> wwwx() const noexcept { return get<3, 3, 3, 0>(); }
         /// @brief Return the (b, b, b, a) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbba() const noexcept { return { b, b, b, a }; }
+        forcedinline vec4<T> bbba() const noexcept { return get<2, 2, 2, 3>(); }
         /// @brief Return the (w, w, w, y) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwwy() const noexcept { return { w, w, w, y }; }
+		forcedinline vec4<T> wwwy() const noexcept { return get<3, 3, 3, 1>(); }
         /// @brief Return the (b, b, b, r) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbbr() const noexcept { return { b, b, b, r }; }
+        forcedinline vec4<T> bbbr() const noexcept { return get<2, 2, 2, 0>(); }
         /// @brief Return the (w, w, w, z) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwwz() const noexcept { return { w, w, w, z }; }
+		forcedinline vec4<T> wwwz() const noexcept { return get<3, 3, 3, 2>(); }
         /// @brief Return the (b, b, b, g) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbbg() const noexcept { return { b, b, b, g }; }
+        forcedinline vec4<T> bbbg() const noexcept { return get<2, 2, 2, 1>(); }
         /// @brief Return the (w, w, w, w) swizzle as a copy, preserving every independent SIMD lane.
-		forcedinline vec4<T> wwww() const noexcept { return { w, w, w, w }; }
+		forcedinline vec4<T> wwww() const noexcept { return get<3, 3, 3, 3>(); }
         /// @brief Return the (b, b, b, b) swizzle as a copy, preserving every independent SIMD lane.
-        forcedinline vec4<T> bbbb() const noexcept { return { b, b, b, b }; }
+        forcedinline vec4<T> bbbb() const noexcept { return get<2, 2, 2, 2>(); }
 
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
@@ -4932,7 +5207,7 @@ namespace dex
         template <int A0> forcedinline T get() const noexcept
         {
             assert(A0 < size());
-            return value._[A0];
+            return detail::vec4_coordinate<A0>(*this);
         }
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
         /// later arguments.
@@ -4940,7 +5215,10 @@ namespace dex
         template <int A0> forcedinline void set(T a0) noexcept
         {
             assert(A0 < size());
-            value._[A0] = a0;
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float> && A0 == 3)
+                detail::vec4_set_spatial_blend<A0>(*this, a0);
+            else
+                value._[A0] = a0;
         }
 #if defined(GFXMATH_VEC2) || defined(GFXMATH_ALL)
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
@@ -4949,7 +5227,12 @@ namespace dex
         template <int A0, int A1> forcedinline vec2<T> get() const noexcept
         {
             assert(max(A0, A1) < size());
-            return {value._[A0], value._[A1]};
+            if constexpr (detail::vec4_spatial_gather2_v<T, A0, A1>)
+                return detail::vec4_spatial_gather<vec2<T>, A0, A1>(*this);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4> && A0 == A1)
+                return vec2<T>(detail::vec4_coordinate<A0>(*this));
+            else
+                return {detail::vec4_coordinate<A0>(*this), detail::vec4_coordinate<A1>(*this)};
         }
 #endif
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
@@ -4958,8 +5241,13 @@ namespace dex
         template <int A0, int A1> forcedinline void set(T a0, T a1) noexcept
         {
             assert(max(A0, A1) < size());
-            value._[A0] = a0;
-            value._[A1] = a1;
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float> && A0 == A1 + 2)
+                detail::vec4_set_spatial_blend<A0, A1>(*this, a0, a1);
+            else
+            {
+                value._[A0] = a0;
+                value._[A1] = a1;
+            }
         }
 #if defined(GFXMATH_VEC3) || defined(GFXMATH_ALL)
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
@@ -4968,7 +5256,18 @@ namespace dex
         template <int A0, int A1, int A2> forcedinline vec3<T> get() const noexcept
         {
             assert(max(A0, A1, A2) < size());
-            return {value._[A0], value._[A1], value._[A2]};
+            if constexpr (detail::vec4_spatial_gather3_v<T, A0, A1, A2>)
+                return detail::vec4_spatial_gather<vec3<T>, A0, A1, A2>(*this);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4> && (A0 == A1 || A0 == A2))
+            {
+                vec3<T> result;
+                detail::vec3_store_pair(result, detail::vec4_coordinate<A0>(*this),
+                    detail::vec4_coordinate<A1>(*this), detail::vec4_coordinate<A2>(*this));
+                return result;
+            }
+            else
+                return {detail::vec4_coordinate<A0>(*this), detail::vec4_coordinate<A1>(*this),
+                        detail::vec4_coordinate<A2>(*this)};
         }
 #endif
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
@@ -4977,9 +5276,16 @@ namespace dex
         template <int A0, int A1, int A2> forcedinline void set(T a0, T a1, T a2) noexcept
         {
             assert(max(A0, A1, A2) < size());
-            value._[A0] = a0;
-            value._[A1] = a1;
-            value._[A2] = a2;
+            // The mixed X/W-only patterns retain the faster component stores.
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float> &&
+                          !((A0 == 0 || A0 == 3) && (A1 == 0 || A1 == 3) && (A2 == 0 || A2 == 3)))
+                detail::vec4_set_spatial_blend<A0, A1, A2>(*this, a0, a1, a2);
+            else
+            {
+                value._[A0] = a0;
+                value._[A1] = a1;
+                value._[A2] = a2;
+            }
         }
         /// @brief Return the template-selected coordinate or coordinate swizzle; indices select coordinates, not
         /// SIMD lanes.
@@ -4987,7 +5293,8 @@ namespace dex
         template <int A0, int A1, int A2, int A3> forcedinline vec4<T> get() const noexcept
         {
             assert(max(A0, A1, A2, A3) < size());
-            return {value._[A0], value._[A1], value._[A2], value._[A3]};
+            return {detail::vec4_coordinate<A0>(*this), detail::vec4_coordinate<A1>(*this),
+                    detail::vec4_coordinate<A2>(*this), detail::vec4_coordinate<A3>(*this)};
         }
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
         /// later arguments.
@@ -5013,6 +5320,10 @@ namespace dex
             {
                 vcl.store(arr);
             }
+            else if constexpr (detail::vec4_byte_transfer_v<T>)
+            {
+                detail::vec4_store_components(*this, arr);
+            }
             else
             {
                 arr[0] = x;
@@ -5031,6 +5342,10 @@ namespace dex
             if constexpr (elements_v<T> == 1)
             {
                 vcl.store_a(arr);
+            }
+            else if constexpr (INSTRSET >= 8 && detail::vec4_byte_transfer_v<T>)
+            {
+                detail::vec4_store_components(*this, arr);
             }
             else
             {
@@ -5070,6 +5385,10 @@ namespace dex
             {
                 vcl.load(arr);
             }
+            else if constexpr (detail::vec4_byte_transfer_v<T>)
+            {
+                detail::vec4_load_components(*this, arr);
+            }
             else
             {
                 x = arr[0];
@@ -5088,6 +5407,10 @@ namespace dex
             if constexpr (elements_v<T> == 1)
             {
                 vcl.load_a(arr);
+            }
+            else if constexpr (detail::vec4_byte_transfer_v<T>)
+            {
+                detail::vec4_load_components(*this, arr);
             }
             else
             {
@@ -5125,10 +5448,21 @@ namespace dex
         /// @pre arr supplies at least 4 readable double objects.
         template <typename F = float> forcedinline void load(typename std::enable_if_t<std::is_same_v<T, F>, const double*> arr) noexcept
         {
-            x = T(arr[0]);
-            y = T(arr[1]);
-            z = T(arr[2]);
-            w = T(arr[3]);
+            if constexpr (std::is_same_v<T, float>)
+            {
+                const auto values = to_float(double4().load(arr));
+                x = values.extract(0);
+                y = values.extract(1);
+                z = values.extract(2);
+                w = values.extract(3);
+            }
+            else
+            {
+                x = T(arr[0]);
+                y = T(arr[1]);
+                z = T(arr[2]);
+                w = T(arr[3]);
+            }
         }
 
         /// @brief Return the scalar/VCL floating element-type code for this coordinate type.
@@ -5398,6 +5732,9 @@ namespace dex
     /// lane.
     template <typename T> forcedinline vec4<T> select(const BoolType<T> s, const vec4<T>& a, const vec4<T>& b)
     {
+        if constexpr (detail::vec4_scalar_geometry_v<T>)
+            return s ? a : b;
+
         vec4<T> r;
         r.x = select(s, a.x, b.x);
         r.y = select(s, a.y, b.y);
@@ -5409,28 +5746,46 @@ namespace dex
     /// @brief Negate all coordinates in selected independent member lanes, preserving unselected lanes.
     template <typename T> forcedinline vec4<T> if_changeSign(const BoolType<T> s, const vec4<T>& a)
     {
-        return select(s, -a, a);
+        if constexpr (std::is_same_v<T, float>)
+            return select(s, vec4<T>(-a.vcl), a);
+        else
+            return select(s, -a, a);
     }
 
     /// @brief Apply left-hand + to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec4<T> operator+(std::type_identity_t<T> a, const vec4<T>& b) noexcept
     {
-        return {a + b.x, a + b.y, a + b.z, a + b.w};
+        if constexpr (std::is_same_v<T, float> || detail::vec4_scalar_tail_arithmetic_v<T>)
+            return detail::vec4_spatial_arithmetic_tail(vec4<T>(a), b, [](auto lhs, auto rhs) { return lhs + rhs; });
+        else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            return detail::vec4_pair_arithmetic(vec4<T>(a), b, [](auto lhs, auto rhs) { return lhs + rhs; });
+        else
+            return {a + b.x, a + b.y, a + b.z, a + b.w};
     }
     /// @brief Apply left-hand - to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec4<T> operator-(std::type_identity_t<T> a, const vec4<T>& b) noexcept
     {
-        return {a - b.x, a - b.y, a - b.z, a - b.w};
+        if constexpr (std::is_same_v<T, float> || detail::vec4_scalar_tail_arithmetic_v<T>)
+            return detail::vec4_spatial_arithmetic_tail(vec4<T>(a), b, [](auto lhs, auto rhs) { return lhs - rhs; });
+        else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+            return detail::vec4_pair_arithmetic(vec4<T>(a), b, [](auto lhs, auto rhs) { return lhs - rhs; });
+        else
+            return {a - b.x, a - b.y, a - b.z, a - b.w};
     }
     /// @brief Apply left-hand * to each coordinate of b, independently in every member lane.
     template <typename T> forcedinline const vec4<T> operator*(std::type_identity_t<T> a, const vec4<T>& b) noexcept
     {
-        return {a * b.x, a * b.y, a * b.z, a * b.w};
+        if constexpr (std::is_same_v<T, float> || detail::vec4_scalar_tail_arithmetic_v<T>)
+            return detail::vec4_spatial_arithmetic_tail(vec4<T>(a), b, [](auto lhs, auto rhs) { return lhs * rhs; });
+        else
+            return {a * b.x, a * b.y, a * b.z, a * b.w};
     }
     /// @brief Apply left-hand / to each coordinate of b, independently in every member lane.
     /// @note A zero denominator coordinate produces 1/Epsilon<Scalar>, rather than infinity.
     template <typename T> forcedinline const vec4<T> operator/(std::type_identity_t<T> a, const vec4<T>& b) noexcept
     {
+        if constexpr (detail::vec4_native_pair_v<T>)
+            return detail::vec4_wide_left_divide(a, b);
         auto m = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
         return {select(b.x != 0, a / b.x, m), select(b.y != 0, a / b.y, m), select(b.z != 0, a / b.z, m), select(b.w != 0, a / b.w, m)};
     }
@@ -5443,7 +5798,20 @@ namespace dex
     /// @brief Return coordinate-wise minima, separately in each independent member lane.
     template <typename T> forcedinline const vec4<T> min(const vec4<T>& a, T b) noexcept
     {
-        return {min(a.x, b), min(a.y, b), min(a.z, b), min(a.w, b)};
+        if constexpr (std::is_same_v<T, float>)
+        {
+            vec4<T> result(min(Vector_t<T, 4>(b), a.vcl));
+            result.x = std::min(a.x, b);
+            return result;
+        }
+        else if constexpr (detail::vec4_native_pair_v<T> && std::is_same_v<T, float4>)
+        {
+            using W = detail::vec4_geometry_wide_t<T>;
+            const W bound(b, b);
+            return detail::vec4_geometry_from_pairs<T>(min(W(a.x, a.y), bound), min(W(a.z, a.w), bound));
+        }
+        else
+            return {min(a.x, b), min(a.y, b), min(a.z, b), min(a.w, b)};
     }
     /// @brief Reduce spatial coordinates to their minimum in each independent member lane.
     template <typename T> forcedinline const T horizontal_min(const vec4<T>& a) noexcept
@@ -5464,7 +5832,20 @@ namespace dex
     /// @brief Return coordinate-wise maxima, separately in each independent member lane.
     template <typename T> forcedinline const vec4<T> max(const vec4<T>& a, T b) noexcept
     {
-        return {max(a.x, b), max(a.y, b), max(a.z, b), max(a.w, b)};
+        if constexpr (std::is_same_v<T, float>)
+        {
+            vec4<T> result(max(Vector_t<T, 4>(b), a.vcl));
+            result.x = std::max(a.x, b);
+            return result;
+        }
+        else if constexpr (detail::vec4_native_pair_v<T> && std::is_same_v<T, float4>)
+        {
+            using W = detail::vec4_geometry_wide_t<T>;
+            const W bound(b, b);
+            return detail::vec4_geometry_from_pairs<T>(max(W(a.x, a.y), bound), max(W(a.z, a.w), bound));
+        }
+        else
+            return {max(a.x, b), max(a.y, b), max(a.z, b), max(a.w, b)};
     }
     /// @brief Reduce spatial coordinates to their maximum in each independent member lane.
     template <typename T> forcedinline const T horizontal_max(const vec4<T>& a) noexcept
@@ -5883,6 +6264,8 @@ namespace dex
     /// @brief Return the natural exponential of each coordinate independently in every member lane.
     template <typename T> forcedinline const vec4<T> exp(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_transcendental_v<T>)
+            return detail::vec4_transcendental(a, [](auto x) { using std::exp; return exp(x); });
         using std::exp;
         return {exp(a.x), exp(a.y), exp(a.z), exp(a.w)};
     }
@@ -5890,17 +6273,24 @@ namespace dex
     template <typename T> forcedinline const vec4<T> sqrt(const vec4<T>& a) noexcept
     {
         using std::sqrt;
-        return {sqrt(a.x), sqrt(a.y), sqrt(a.z), sqrt(a.w)};
+        if constexpr (detail::vec4_scalar_geometry_v<T>)
+            return vec4<T>(sqrt(a.vcl));
+        else
+            return {sqrt(a.x), sqrt(a.y), sqrt(a.z), sqrt(a.w)};
     }
     /// @brief Return the sine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T> forcedinline const vec4<T> sin(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_transcendental_v<T>)
+            return detail::vec4_transcendental(a, [](auto x) { using std::sin; return sin(x); });
         using std::sin;
         return {sin(a.x), sin(a.y), sin(a.z), sin(a.w)};
     }
     /// @brief Return the cosine of each coordinate, interpreted in radians, independently in every member lane.
     template <typename T> forcedinline const vec4<T> cos(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_transcendental_v<T>)
+            return detail::vec4_transcendental(a, [](auto x) { using std::cos; return cos(x); });
         using std::cos;
         return {cos(a.x), cos(a.y), cos(a.z), cos(a.w)};
     }
@@ -5915,19 +6305,29 @@ namespace dex
     /// lane-wise.
     template <typename T> forcedinline const vec4<T> sign(const vec4<T>& a) noexcept
     {
-        return {select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1)), select(a.z < T(0), T(-1), T(1)), select(a.w < T(0), T(-1), T(1))};
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double8>)
+            return detail::vec4_geometry_fields(select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1)),
+                                                select(a.z < T(0), T(-1), T(1)), select(a.w < T(0), T(-1), T(1)));
+        else
+            return {select(a.x < T(0), T(-1), T(1)), select(a.y < T(0), T(-1), T(1)), select(a.z < T(0), T(-1), T(1)), select(a.w < T(0), T(-1), T(1))};
     }
     /// @brief Return numeric -1 for negative inputs and +1 otherwise, including zero, coordinate-wise and
     /// lane-wise.
     template <> forcedinline const vec4<float> sign(const vec4<float>& a) noexcept
     {
-        return vec4<float>{sign(a.x), sign(a.y), sign(a.z), sign(a.w)};
+        if constexpr (INSTRSET < 5)
+            return detail::vec4_scalar_sign(a);
+        else
+            return vec4<float>{sign(a.x), sign(a.y), sign(a.z), sign(a.w)};
     }
     /// @brief Return numeric -1 for negative inputs and +1 otherwise, including zero, coordinate-wise and
     /// lane-wise.
     template <> forcedinline const vec4<double> sign(const vec4<double>& a) noexcept
     {
-        return vec4<double>{sign(a.x), sign(a.y), sign(a.z), sign(a.w)};
+        if constexpr (INSTRSET < 5)
+            return detail::vec4_scalar_sign(a);
+        else
+            return vec4<double>{sign(a.x), sign(a.y), sign(a.z), sign(a.w)};
     }
 
     /// @brief Return numeric one where b >= a and zero otherwise, coordinate-wise and lane-wise.
@@ -5949,12 +6349,16 @@ namespace dex
     /// @brief Raise each coordinate of a to the corresponding exponent in b, independently in every member lane.
     template <typename T> forcedinline const vec4<T> pow(const vec4<T>& a, const vec4<T>& b) noexcept
     {
+        if constexpr (detail::vec4_transcendental_v<T>)
+            return detail::vec4_transcendental(a, [](auto x, auto y) { using std::pow; return pow(x, y); }, b);
         using std::pow;
         return {pow(a.x, b.x), pow(a.y, b.y), pow(a.z, b.z), pow(a.w, b.w)};
     }
     /// @brief Raise each coordinate of a to exponent b, independently in every member lane.
     template <typename T> forcedinline const vec4<T> pow(const vec4<T>& a, T b) noexcept
     {
+        if constexpr (detail::vec4_transcendental_v<T>)
+            return dex::pow(a, vec4<T>(b));
         using std::pow;
         return {pow(a.x, b), pow(a.y, b), pow(a.z, b), pow(a.w, b)};
     }
@@ -5962,17 +6366,23 @@ namespace dex
     /// @brief Truncate every coordinate toward zero, independently in every member lane.
     template <typename T> forcedinline const vec4<T> trunc(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_rounding_v<detail::rounding_direction::toward_zero, T>)
+            return detail::vec4_rounding<detail::rounding_direction::toward_zero>(a);
         return {dex::trunc(a.x), dex::trunc(a.y), dex::trunc(a.z), dex::trunc(a.w)};
     }
     /// @brief Round every coordinate downward, independently in every member lane.
     template <typename T> forcedinline const vec4<T> floor(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_rounding_v<detail::rounding_direction::down, T>)
+            return detail::vec4_rounding<detail::rounding_direction::down>(a);
         using std::floor;
         return {floor(a.x), floor(a.y), floor(a.z), floor(a.w)};
     }
     /// @brief Round every coordinate upward, independently in every member lane.
     template <typename T> forcedinline const vec4<T> ceil(const vec4<T>& a) noexcept
     {
+        if constexpr (detail::vec4_rounding_v<detail::rounding_direction::up, T>)
+            return detail::vec4_rounding<detail::rounding_direction::up>(a);
         using std::ceil;
         return {ceil(a.x), ceil(a.y), ceil(a.z), ceil(a.w)};
     }
@@ -6917,7 +7327,20 @@ namespace dex
         /// @brief Construct the identity matrix; the integer is an identity tag, not a diagonal value.
         Matrix4(int) { setIdentity(); }
         /// @brief Copy all four native columns.
-        Matrix4(const Matrix4& other) : col0(other.col0), col1(other.col1), col2(other.col2), col3(other.col3) {}
+        forcedinline Matrix4(const Matrix4& other) : col0(), col1(), col2(), col3()
+        {
+            if constexpr (std::is_same_v<T, float>)
+                detail::matrix_copy_pairs(*this, other);
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                detail::matrix_copy_bytes<false>(*this, other);
+            else
+            {
+                col0 = other.col0;
+                col1 = other.col1;
+                col2 = other.col2;
+                col3 = other.col3;
+            }
+        }
         /// @brief Construct from native basis columns and an optional fourth column.
         /// @param col0 First native column.
         /// @param col1 Second native column.
@@ -6942,10 +7365,15 @@ namespace dex
         /// @brief Copy every column and return this matrix.
         forcedinline Matrix4& operator=(const Matrix4& other)
         {
-            col0 = other.col0;
-            col1 = other.col1;
-            col2 = other.col2;
-            col3 = other.col3;
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                detail::matrix_copy_bytes<true>(*this, other);
+            else
+            {
+                col0 = other.col0;
+                col1 = other.col1;
+                col2 = other.col2;
+                col3 = other.col3;
+            }
             return *this;
         }
 
@@ -6975,7 +7403,17 @@ namespace dex
         /// @brief Transform a point with input W forced to one, without homogeneous division.
         /// @param v XYZ position; a supplied vec4 W is ignored.
         /// @return XYZ for vec3 input, or all four output coordinates for vec4 input.
-        forcedinline vec4<T> transformPoint(const vec4<T> v) const noexcept { return multiply(v.withW(1)); }
+        forcedinline vec4<T> transformPoint(const vec4<T> v) const noexcept
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+            {
+                return detail::matrix_scalar_product(col0, col1, col2, col3, T(v.x), T(v.y), T(v.z), T(1));
+            }
+            else
+            {
+                return multiply(v.withW(1));
+            }
+        }
 
         /// @brief Transform a point with input W forced to one, without homogeneous division.
         /// @param v XYZ position; a supplied vec4 W is ignored.
@@ -7030,9 +7468,29 @@ namespace dex
         template <typename F, vec3_layout Layout = vec3_layout::legacy>
         forcedinline vec3<F, Layout> transformPointCartesian(const vec3<F, Layout> v) const noexcept
         {
-            const auto r = multiply(Vector_t<T, 4>(T(v.x), T(v.y), T(v.z), T(1)));
-            const auto result = r / permute4<3, 3, 3, 3>(r);
-            return {F(result.extract(0)), F(result.extract(1)), F(result.extract(2))};
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && std::is_same_v<F, double>)
+            {
+                const auto r = detail::matrix_scalar_product(col0, col1, col2, col3, T(v.x), T(v.y), T(v.z), T(1));
+                const auto result = r.vcl / Vector_t<T, 4>(r.w);
+                return {F(result.extract(0)), F(result.extract(1)), F(result.extract(2))};
+            }
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && std::is_same_v<T, F> &&
+                               Layout == vec3_layout::legacy)
+            {
+                // Keep the first column products independent of spatial input reconstruction.
+                using V = Vector_t<T, 4>;
+                const T x = T(v.x);
+                const V first(col0.extract(0) * x, col0.extract(1) * x, col0.extract(2) * x, col0.extract(3) * x);
+                const auto r = ((first + col1 * V(T(v.y))) + col2 * V(T(v.z))) + col3 * V(T(1));
+                const auto result = r / permute4<3, 3, 3, 3>(r);
+                return {F(result.extract(0)), F(result.extract(1)), F(result.extract(2))};
+            }
+            else
+            {
+                const auto r = multiply(Vector_t<T, 4>(T(v.x), T(v.y), T(v.z), T(1)));
+                const auto result = r / permute4<3, 3, 3, 3>(r);
+                return {F(result.extract(0)), F(result.extract(1)), F(result.extract(2))};
+            }
         }
 
         /// @brief Transform a point with input W one and divide by computed output W.
@@ -7041,8 +7499,23 @@ namespace dex
         /// @return Cartesian coordinates in input/output precision F.
         template <typename F> forcedinline vec4<F> transformPointCartesian(const vec4<F> v) const noexcept
         {
-            auto r = multiply(v.withW(1));
-            return to_type<F>(r / permute4<3, 3, 3, 3>(r.vcl));
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && std::is_same_v<F, double>)
+            {
+                const auto r = detail::matrix_scalar_product(col0, col1, col2, col3, T(v.x), T(v.y), T(v.z), T(1));
+                const auto result = r.vcl / Vector_t<T, 4>(r.w);
+                return {F(result.extract(0)), F(result.extract(1)), F(result.extract(2)), F(result.extract(3))};
+            }
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double> && std::is_same_v<F, float>)
+            {
+                const auto r = detail::matrix_scalar_product(col0, col1, col2, col3, T(v.x), T(v.y), T(v.z), T(1));
+                return {F(r.x / r.w), F(r.y / r.w), F(r.z / r.w), F(r.w / r.w)};
+            }
+            else
+            {
+                const vec4<T> input(v.withW(1));
+                auto r = vec4<T>(multiply(input.vcl));
+                return to_type<F>(r / permute4<3, 3, 3, 3>(r.vcl));
+            }
         }
 
         /// @brief Transform four independent XYZ points and divide each result by its output W.
@@ -7051,38 +7524,13 @@ namespace dex
         /// @return Cartesian coordinates in input/output precision F.
         template <typename F> forcedinline V3_t<F, 4> transformPointCartesian(const V3_t<F, 4> v) const noexcept
         {
-            if constexpr (!std::is_same_v<T, F>)
-            {
-                V3_t<F, 4> result;
-
-                for (int index = 0; index < 4; ++index)
-                {
-                    const vec3<T> input(v.extract(index));
-                    result.insert(index, vec3<F>(transformPointCartesian(input)));
-                }
-
-                return result;
-            }
-            else
-            {
-
-                V3_t<F, 4> result;
-
-                Vector_t<T, 8> vx(to_type<T>(v.x), 0), vy(to_type<T>(v.y), 0), vz(to_type<T>(v.z), 0), vw(1);
-                Vector_t<T, 8> c0(col0, col0), c1(col1, col1), c2(col2, col2), c3(col3, col3);
-
-                auto r0 = c0 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vx) + c1 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vy) +
-                          c2 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vz) + c3 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vw);
-                auto r1 = c0 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vx) + c1 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vy) +
-                          c2 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vz) + c3 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vw);
-
-                const auto q0 = gatherTransformCoordinates<0>(r0, r1);
-                const auto q1 = gatherTransformCoordinates<2>(r0, r1);
-
-                to_type<F>(q0 / permute8<4, 5, 6, 7, 4, 5, 6, 7>(q1)).store(reinterpret_cast<F*>(&result.x));
-                to_type<F>(q1 / permute8<4, 5, 6, 7, 4, 5, 6, 7>(q1)).store_partial(4, reinterpret_cast<F*>(&result.z));
-                return result;
-            }
+            const auto x = detail::matrix_batch_convert<T, F>(v.x);
+            const auto y = detail::matrix_batch_convert<T, F>(v.y);
+            const auto z = detail::matrix_batch_convert<T, F>(v.z);
+            const auto w = detail::matrix_batch_row<3, true>(col0, col1, col2, col3, x, y, z, T(1));
+            return {detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<0, true>(col0, col1, col2, col3, x, y, z, T(1)) / w),
+                detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<1, true>(col0, col1, col2, col3, x, y, z, T(1)) / w),
+                detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<2, true>(col0, col1, col2, col3, x, y, z, T(1)) / w)};
         }
 
         /// @brief Transform a direction with input W zero; ignore translation.
@@ -7093,7 +7541,7 @@ namespace dex
         forcedinline vec3<F, Layout> transformDir(const vec3<F, Layout> v) const noexcept
         {
             const auto input = vec4<T>(T(v.x), T(v.y), T(v.z), T(0));
-            const auto result = multiply(input);
+            const vec4<T> result(multiply(input.vcl));
             return {F(result.x), F(result.y), F(result.z)};
         }
 
@@ -7103,9 +7551,17 @@ namespace dex
         /// @note This does not perform the inverse-transpose operation needed for general normals.
         template <typename F> forcedinline vec4<F> transformDir(const vec4<F> v) const noexcept
         {
-            const auto input = vec4<T>(T(v.x), T(v.y), T(v.z), T(0));
-            const auto result = multiply(input);
-            return {F(result.x), F(result.y), F(result.z), F(result.w)};
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && std::is_same_v<F, double>)
+            {
+                const auto r = detail::matrix_scalar_product(col0, col1, col2, col3, T(v.x), T(v.y), T(v.z), T(0));
+                return {F(r.x), F(r.y), F(r.z), F(r.w)};
+            }
+            else
+            {
+                const auto input = vec4<T>(T(v.x), T(v.y), T(v.z), T(0));
+                const vec4<T> result(multiply(input.vcl));
+                return {F(result.x), F(result.y), F(result.z), F(result.w)};
+            }
         }
 
         /// @brief Transform four independent XYZ directions with input W zero.
@@ -7114,38 +7570,12 @@ namespace dex
         /// @note This does not perform the inverse-transpose operation needed for general normals.
         template <typename F> forcedinline V3_t<F, 4> transformDir(const V3_t<F, 4> v) const noexcept
         {
-            if constexpr (!std::is_same_v<T, F>)
-            {
-                V3_t<F, 4> result;
-
-                for (int index = 0; index < 4; ++index)
-                {
-                    const vec3<T> input(v.extract(index));
-                    result.insert(index, vec3<F>(transformDir(input)));
-                }
-
-                return result;
-            }
-            else
-            {
-
-                V3_t<F, 4> result;
-
-                Vector_t<T, 8> vx(to_type<T>(v.x), 0), vy(to_type<T>(v.y), 0), vz(to_type<T>(v.z), 0), vw(1);
-                Vector_t<T, 8> c0(col0, col0), c1(col1, col1), c2(col2, col2);
-
-                auto r0 = c0 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vx) + c1 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vy) +
-                          c2 * permute8<0, 0, 0, 0, 1, 1, 1, 1>(vz);
-                auto r1 = c0 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vx) + c1 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vy) +
-                          c2 * permute8<2, 2, 2, 2, 3, 3, 3, 3>(vz);
-
-                const auto q0 = gatherTransformCoordinates<0>(r0, r1);
-                const auto q1 = gatherTransformCoordinates<2>(r0, r1);
-
-                to_type<F>(q0).store(reinterpret_cast<F*>(reinterpret_cast<F*>(&result.x)));
-                to_type<F>(q1).store_partial(4, reinterpret_cast<F*>(&result.z));
-                return result;
-            }
+            const auto x = detail::matrix_batch_convert<T, F>(v.x);
+            const auto y = detail::matrix_batch_convert<T, F>(v.y);
+            const auto z = detail::matrix_batch_convert<T, F>(v.z);
+            return {detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<0, !std::is_same_v<T, F>>(col0, col1, col2, col3, x, y, z, T(0))),
+                detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<1, !std::is_same_v<T, F>>(col0, col1, col2, col3, x, y, z, T(0))),
+                detail::matrix_batch_convert<F, T>(detail::matrix_batch_row<2, !std::is_same_v<T, F>>(col0, col1, col2, col3, x, y, z, T(0)))};
         }
 
         /// @brief Return a newly initialized identity matrix.
@@ -7159,11 +7589,33 @@ namespace dex
         /// @brief Return an axis rotation using the historical negative right-handed angle convention.
         /// @param radians Rotation angle in radians; +pi/2 about +Z maps +X toward -Y.
         /// @param axis Nonzero finite XYZ rotation axis; W is ignored.
-        static forcedinline Matrix4 rotation(T radians, const vec3<T> axis) { return Matrix4(1).rotateAbsolute(radians, axis); }
+        static forcedinline Matrix4 rotation(T radians, const vec3<T> axis)
+        {
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double>)
+            {
+                Matrix4 result;
+                detail::matrix_rotation_basis(radians, axis.x, axis.y, axis.z, result.col0, result.col1, result.col2);
+                result.col3 = Vector_t<T, 4>{0, 0, 0, 1};
+                return result;
+            }
+            else
+                return Matrix4(1).rotateAbsolute(radians, axis);
+        }
         /// @brief Return an axis rotation using the historical negative right-handed angle convention.
         /// @param radians Rotation angle in radians; +pi/2 about +Z maps +X toward -Y.
         /// @param axis Nonzero finite XYZ rotation axis; W is ignored.
-        static forcedinline Matrix4 rotation(T radians, const vec4<T> axis) { return Matrix4(1).rotateAbsolute(radians, axis); }
+        static forcedinline Matrix4 rotation(T radians, const vec4<T> axis)
+        {
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double>)
+            {
+                Matrix4 result;
+                detail::matrix_rotation_basis(radians, axis.x, axis.y, axis.z, result.col0, result.col1, result.col2);
+                result.col3 = Vector_t<T, 4>{0, 0, 0, 1};
+                return result;
+            }
+            else
+                return Matrix4(1).rotateAbsolute(radians, axis);
+        }
         /// @brief Return a diagonal XYZ scale matrix with homogeneous W one.
         /// @param s Independent XYZ factors, or one factor shared by XYZ; supplied W is ignored.
         static forcedinline Matrix4 scale(const vec3<T> s) { return Matrix4(1).scaleAbsolute(s); }
@@ -7177,20 +7629,30 @@ namespace dex
         /// @brief Replace all columns with identity and return this matrix.
         forcedinline Matrix4& setIdentity()
         {
-            col0 = Vector_t<T, 4>{1, 0, 0, 0};
-            col1 = Vector_t<T, 4>{0, 1, 0, 0};
-            col2 = Vector_t<T, 4>{0, 0, 1, 0};
-            col3 = Vector_t<T, 4>{0, 0, 0, 1};
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                detail::matrix_identity_scalar_storage<false, T>(*this);
+            else
+            {
+                col0 = Vector_t<T, 4>{1, 0, 0, 0};
+                col1 = Vector_t<T, 4>{0, 1, 0, 0};
+                col2 = Vector_t<T, 4>{0, 0, 1, 0};
+                col3 = Vector_t<T, 4>{0, 0, 0, 1};
+            }
             return *this;
         };
 
         /// @brief Replace all columns with negative identity, including homogeneous W minus one.
         forcedinline Matrix4& setInvIdentity()
         {
-            col0 = Vector_t<T, 4>{-1, 0, 0, 0};
-            col1 = Vector_t<T, 4>{0, -1, 0, 0};
-            col2 = Vector_t<T, 4>{0, 0, -1, 0};
-            col3 = Vector_t<T, 4>{0, 0, 0, -1};
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+                detail::matrix_identity_scalar_storage<true, T>(*this);
+            else
+            {
+                col0 = Vector_t<T, 4>{-1, 0, 0, 0};
+                col1 = Vector_t<T, 4>{0, -1, 0, 0};
+                col2 = Vector_t<T, 4>{0, 0, -1, 0};
+                col3 = Vector_t<T, 4>{0, 0, 0, -1};
+            }
             return *this;
         };
 
@@ -7232,10 +7694,27 @@ namespace dex
         forcedinline Matrix4& thenTranslate(const vec4<T> t) { return multiply(translation(t)); }
 
         /// @brief Return the three basis diagonal entries; this is not a scale decomposition.
-        forcedinline vec3<T> getScale() const { return {col0.extract(0), col1.extract(1), col2.extract(2)}; }
+        forcedinline vec3<T> getScale() const
+        {
+            if constexpr (std::is_same_v<T, float>)
+            {
+                const auto value = detail::matrix_diagonal<T>(col0, col1, col2);
+                vec3<T> result;
+                value.store_partial(3, &result.x);
+                return result;
+            }
+            else
+                return {col0.extract(0), col1.extract(1), col2.extract(2)};
+        }
 
         /// @brief Return basis diagonal entries with appended W one; no scale decomposition is performed.
-        forcedinline vec4<T> getScale4() const { return {col0.extract(0), col1.extract(1), col2.extract(2), 1}; }
+        forcedinline vec4<T> getScale4() const
+        {
+            if constexpr (std::is_same_v<T, float>)
+                return detail::matrix_diagonal<T>(col0, col1, col2);
+            else
+                return {col0.extract(0), col1.extract(1), col2.extract(2), 1};
+        }
 
         /// @brief Replace only the three basis diagonal entries and preserve all other values.
         /// @param s New XYZ diagonal entries; supplied W is ignored.
@@ -7298,32 +7777,49 @@ namespace dex
         /// @param axis Nonzero finite XYZ axis, normalized internally with epsilon; W is ignored.
         Matrix4& rotateAbsolute(T radians, const vec3<T>& axis)
         {
-            radians = -radians;
-            auto axisNorm = axis.normalized();
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double>)
+            {
+                detail::matrix_rotation_basis(radians, axis.x, axis.y, axis.z, col0, col1, col2);
+                return *this;
+            }
+            else
+            {
+                radians = -radians;
+                auto axisNorm = axis.normalized();
 
-            const auto sine = std::sin(radians);
-            const auto cosine = std::cos(radians);
-            const auto cos1 = 1 - cosine;
-            const auto u = axisNorm.x;
-            const auto v = axisNorm.y;
-            const auto w = axisNorm.z;
-            const auto u2 = u * u;
-            const auto v2 = v * v;
-            const auto w2 = w * w;
-            const auto uv1c = u * v * cos1;
-            const auto vw1c = v * w * cos1;
-            const auto uw1c = u * w * cos1;
+                const auto sine = std::sin(radians);
+                const auto cosine = std::cos(radians);
+                const auto cos1 = 1 - cosine;
+                const auto u = axisNorm.x;
+                const auto v = axisNorm.y;
+                const auto w = axisNorm.z;
+                const auto u2 = u * u;
+                const auto v2 = v * v;
+                const auto w2 = w * w;
+                const auto uv1c = u * v * cos1;
+                const auto vw1c = v * w * cos1;
+                const auto uw1c = u * w * cos1;
 
-            col0 = Vector_t<T, 4>{u2 + (1 - u2) * cosine, uv1c + w * sine, uw1c - v * sine, 0};
-            col1 = Vector_t<T, 4>{uv1c - w * sine, v2 + (1 - v2) * cosine, vw1c + u * sine, 0};
-            col2 = Vector_t<T, 4>{uw1c + v * sine, vw1c - u * sine, w2 + (1 - w2) * cosine, 0};
-            return *this;
+                col0 = Vector_t<T, 4>{u2 + (1 - u2) * cosine, uv1c + w * sine, uw1c - v * sine, 0};
+                col1 = Vector_t<T, 4>{uv1c - w * sine, v2 + (1 - v2) * cosine, vw1c + u * sine, 0};
+                col2 = Vector_t<T, 4>{uw1c + v * sine, vw1c - u * sine, w2 + (1 - w2) * cosine, 0};
+                return *this;
+            }
         }
 
         /// @brief Replace the three basis columns with an axis rotation and preserve translation.
         /// @param radians Angle in radians; +pi/2 about +Z maps +X toward -Y.
         /// @param axis Nonzero finite XYZ axis, normalized internally with epsilon; W is ignored.
-        Matrix4& rotateAbsolute(T radians, const vec4<T> axis) { return rotateAbsolute(radians, vec3<T>(axis)); }
+        Matrix4& rotateAbsolute(T radians, const vec4<T> axis)
+        {
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double>)
+            {
+                detail::matrix_rotation_basis(radians, axis.x, axis.y, axis.z, col0, col1, col2);
+                return *this;
+            }
+            else
+                return rotateAbsolute(radians, vec3<T>(axis));
+        }
 
         /// @brief Right-multiply by an axis rotation and return this matrix.
         /// @param radians Angle in the historical matrix sign convention.
@@ -7338,14 +7834,28 @@ namespace dex
         /// @brief Transpose all matrix entries in place and return this matrix.
         forcedinline Matrix4& transpose()
         {
-            const auto xy01 = blend4<0, 1, 4, 5>(col0, col1);
-            const auto xy23 = blend4<0, 1, 4, 5>(col2, col3);
-            const auto zw01 = blend4<2, 3, 6, 7>(col0, col1);
-            const auto zw23 = blend4<2, 3, 6, 7>(col2, col3);
-            col0 = blend4<0, 2, 4, 6>(xy01, xy23);
-            col1 = blend4<1, 3, 5, 7>(xy01, xy23);
-            col2 = blend4<0, 2, 4, 6>(zw01, zw23);
-            col3 = blend4<1, 3, 5, 7>(zw01, zw23);
+            if constexpr (std::is_same_v<T, float>)
+            {
+                const auto low01 = blend4<0, 4, 1, 5>(col0, col1);
+                const auto low23 = blend4<0, 4, 1, 5>(col2, col3);
+                const auto high01 = blend4<2, 6, 3, 7>(col0, col1);
+                const auto high23 = blend4<2, 6, 3, 7>(col2, col3);
+                col0 = blend4<0, 1, 4, 5>(low01, low23);
+                col1 = blend4<2, 3, 6, 7>(low01, low23);
+                col2 = blend4<0, 1, 4, 5>(high01, high23);
+                col3 = blend4<2, 3, 6, 7>(high01, high23);
+            }
+            else
+            {
+                const auto xy01 = blend4<0, 1, 4, 5>(col0, col1);
+                const auto xy23 = blend4<0, 1, 4, 5>(col2, col3);
+                const auto zw01 = blend4<2, 3, 6, 7>(col0, col1);
+                const auto zw23 = blend4<2, 3, 6, 7>(col2, col3);
+                col0 = blend4<0, 2, 4, 6>(xy01, xy23);
+                col1 = blend4<1, 3, 5, 7>(xy01, xy23);
+                col2 = blend4<0, 2, 4, 6>(zw01, zw23);
+                col3 = blend4<1, 3, 5, 7>(zw01, zw23);
+            }
             return *this;
         }
 
@@ -7364,8 +7874,15 @@ namespace dex
         /// @param v A native or spatial four-coordinate column vector.
         forcedinline vec4<T> multiply(const vec4<T> v) const
         {
-            return col0 * permute4<0, 0, 0, 0>(v.vcl) + col1 * permute4<1, 1, 1, 1>(v.vcl) + col2 * permute4<2, 2, 2, 2>(v.vcl) +
-                   col3 * permute4<3, 3, 3, 3>(v.vcl);
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+            {
+                return detail::matrix_scalar_product(col0, col1, col2, col3, v.x, v.y, v.z, v.w);
+            }
+            else
+            {
+                return col0 * permute4<0, 0, 0, 0>(v.vcl) + col1 * permute4<1, 1, 1, 1>(v.vcl) + col2 * permute4<2, 2, 2, 2>(v.vcl) +
+                       col3 * permute4<3, 3, 3, 3>(v.vcl);
+            }
         }
 
         /// @brief Compute M * v, then replace result W with the supplied value.
@@ -7373,11 +7890,20 @@ namespace dex
         /// @param setw Input replacement for result W; this reference is not written.
         forcedinline vec4<T> multiply(vec4<T> v, T& setw) const
         {
-            vec4<T> vec = col0 * permute4<0, 0, 0, 0>(v.vcl) + col1 * permute4<1, 1, 1, 1>(v.vcl) + col2 * permute4<2, 2, 2, 2>(v.vcl) +
-                          col3 * permute4<3, 3, 3, 3>(v.vcl);
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+            {
+                auto r = detail::matrix_scalar_product(col0, col1, col2, col3, v.x, v.y, v.z, v.w);
+                r.w = setw;
+                return r;
+            }
+            else
+            {
+                vec4<T> vec = col0 * permute4<0, 0, 0, 0>(v.vcl) + col1 * permute4<1, 1, 1, 1>(v.vcl) + col2 * permute4<2, 2, 2, 2>(v.vcl) +
+                              col3 * permute4<3, 3, 3, 3>(v.vcl);
 
-            vec.w = setw;
-            return vec;
+                vec.w = setw;
+                return vec;
+            }
         }
 
         /// @brief Replace this matrix with this * other; the other transform acts first.
@@ -7488,26 +8014,7 @@ namespace dex
             Vector_t<T, 4> col[4];
         };
 
-    private:
-        // Gather two consecutive coordinates across four points stored in two pairs.
-        template <int First>
-        static forcedinline Vector_t<T, 8> gatherTransformCoordinates(Vector_t<T, 8> a, Vector_t<T, 8> b) noexcept
-        {
-#if defined(_MSC_VER) && !defined(__clang__) && _MSC_VER >= 1950 && !VCL_ARCH_ARM64 && INSTRSET < 9
-            // MSVC 19.5x rejects the dependent array bound in VCL's emulated Vec8d blend.
-            if constexpr (std::is_same_v<T, double>)
-            {
-                const auto first = blend4<First, First + 4, First + 1, First + 5>(a.get_low(), a.get_high());
-                const auto second = blend4<First, First + 4, First + 1, First + 5>(b.get_low(), b.get_high());
-                return {blend4<0, 1, 4, 5>(first, second), blend4<2, 3, 6, 7>(first, second)};
-            }
-            else
-#endif
-            {
-                return blend8<First, First + 4, First + 8, First + 12,
-                    First + 1, First + 5, First + 9, First + 13>(a, b);
-            }
-        }
+
     };
 
     /// @brief Four-column float transform matrix; default construction leaves columns uninitialized.
@@ -7566,11 +8073,29 @@ namespace dex
             }
             else
             {
-                for (int index = 0; index < static_cast<int>(elements_v<T>); ++index)
+                if constexpr (std::is_same_v<T, float16>)
                 {
-                    const auto halfAngle = angle.extract(index) * Scalar_t<T>(0.5);
-                    sine.insert(index, std::sin(halfAngle));
-                    cosine.insert(index, std::cos(halfAngle));
+                    using S = Scalar_t<T>;
+                    constexpr int lanes = elements_v<T>;
+                    std::array<S, lanes> angles, sines, cosines;
+                    angle.store(angles.data());
+                    for (int i = 0; i < lanes; ++i)
+                    {
+                        const S halfAngle = angles[i] * S(0.5);
+                        sines[i] = std::sin(halfAngle);
+                        cosines[i] = std::cos(halfAngle);
+                    }
+                    sine.load(sines.data());
+                    cosine.load(cosines.data());
+                }
+                else
+                {
+                    for (int index = 0; index < static_cast<int>(elements_v<T>); ++index)
+                    {
+                        const auto halfAngle = angle.extract(index) * Scalar_t<T>(0.5);
+                        sine.insert(index, std::sin(halfAngle));
+                        cosine.insert(index, std::cos(halfAngle));
+                    }
                 }
             }
 
@@ -7597,7 +8122,23 @@ namespace dex
             return *this;
         }
         /// @brief Return a copy normalized with the exact-length vec4 variant.
-        forcedinline Quaternion normalizedx() const noexcept { return q.normalizedx(); }
+        forcedinline Quaternion normalizedx() const noexcept
+        {
+            if constexpr (detail::vec4_lane_normalize_v<T>)
+            {
+                const T squared = ((x * x + y * y) + z * z) + w * w;
+                const T length = sqrt(squared);
+                const T denominator = select(length == T(0), T(Epsilon<Scalar_t<T>>), length);
+                const double4 divisor(denominator, denominator);
+                const double4 xy = double4(x, y) / divisor;
+                const double4 zw = double4(z, w) / divisor;
+                return Quaternion(xy.get_low(), xy.get_high(), zw.get_low(), zw.get_high());
+            }
+            else
+            {
+                return q.normalizedx();
+            }
+        }
 
         // Quaternion multiplication: this = this * other
         /// @brief Return the Hamilton product this * other without normalization or mutation.
@@ -7616,16 +8157,36 @@ namespace dex
         /// @param vec XYZ vector treated as a quaternion with scalar part zero.
         /// @pre This quaternion is nonzero.
         /// @return Rotated XYZ with quaternion-vector output W.
-        vec4<T> operator*(const vec4<T>& vec) const
+        forcedinline vec4<T> operator*(const vec4<T>& vec) const
         {
-            // Treat vector as quaternion (x,y,z,0)
-            Quaternion qvec(vec.x, vec.y, vec.z, T(0.0));
+            if constexpr (std::is_floating_point_v<T>)
+            {
+                using V = Vector_t<T, 4>;
+                const T squared = ((x * x + y * y) + z * z) + w * w;
+                const V inv = V(-x, -y, -z, w) / V(squared);
+                const T ix = inv.extract(0), iy = inv.extract(1), iz = inv.extract(2), iw = inv.extract(3);
+                const T vx = vec.x, vy = vec.y, vz = vec.z;
+                const T px = ((w * vx + x * T(0)) + y * vz) - z * vy;
+                const T py = ((w * vy - x * vz) + y * T(0)) + z * vx;
+                const T pz = ((w * vz + x * vy) - y * vx) + z * T(0);
+                const T pw = ((w * T(0) - x * vx) - y * vy) - z * vz;
+                return vec4<T>(((pw * ix + px * iw) + py * iz) - pz * iy,
+                               ((pw * iy - px * iz) + py * iw) + pz * ix,
+                               ((pw * iz + px * iy) - py * ix) + pz * iw,
+                               ((pw * iw - px * ix) - py * iy) - pz * iz);
+            }
+            else
+            {
+                // Treat vector as quaternion (x,y,z,0)
+                Quaternion qvec(vec.x, vec.y, vec.z, T(0.0));
 
-            // Multiply: this * qvec * inverse(this)
-            Quaternion res = (*this) * qvec * this->inverse();
+                // Multiply: this * qvec * inverse(this)
+                Quaternion res = (*this) * qvec * this->inverse();
 
-            // Return rotated vector (x,y,z,0)
-            return res.q;
+                // Return rotated vector (x,y,z,0)
+                return res.q;
+
+            }
         }
 
         /// @brief Copy all quaternion components and return this quaternion.
@@ -7645,10 +8206,46 @@ namespace dex
         /// @return Rotated direction; no quaternion normalization is performed.
         forcedinline vec4<T> rotateSSE2(const vec4<T>& vec) const
         {
-            vec4<T> qv(x, y, z, T(0.0));
-            vec4<T> v = T(2.0) * qv.cross(vec);
-            vec4<T> vp = vec + w * v + qv.cross(v);
-            return vp;
+            if constexpr (std::is_same_v<T, float>)
+            {
+                using V = Vector_t<T, 4>;
+                const vec4<T> qv(permute4<0, 1, 2, -1>(q.vcl));
+                const V scalar = permute4<3, 3, 3, 3>(q.vcl);
+                const vec4<T> cross(V(T(2)) * detail::vec4_rotation_cross(qv, vec).vcl);
+                return vec4<T>((vec.vcl + scalar * cross.vcl) + detail::vec4_rotation_cross(qv, cross).vcl);
+            }
+            else if constexpr (std::is_same_v<T, double> || (INSTRSET >= 8 && std::is_same_v<T, double8>))
+            {
+                const vec4<T> qv(x, y, z, T(0));
+                const T cx = T(2) * (y * vec.z - z * vec.y);
+                const T cy = T(2) * (z * vec.x - x * vec.z);
+                const T cz = T(2) * (x * vec.y - y * vec.x);
+                const T cw = T(2) * detail::vec4_rotation_cross(qv, vec).w;
+                const T crossW = detail::vec4_rotation_cross(qv, vec4<T>(cx, cy, cz, cw)).w;
+                return vec4<T>((vec.x + w * cx) + (y * cz - z * cy),
+                               (vec.y + w * cy) + (z * cx - x * cz),
+                               (vec.z + w * cz) + (x * cy - y * cx),
+                               (vec.w + w * cw) + crossW);
+            }
+            else
+            {
+                vec4<T> qv(x, y, z, T(0.0));
+                vec4<T> v = T(2.0) * detail::vec4_rotation_cross(qv, vec);
+                if constexpr (INSTRSET >= 8 && std::is_same_v<T, double>)
+                {
+                    const vec4<T> weighted = w * v;
+                    const vec4<T> crossed = detail::vec4_rotation_cross(qv, v);
+                    return vec4<T>((vec.vcl + weighted.vcl) + crossed.vcl);
+                }
+                else if constexpr (detail::vec4_pair_arithmetic_v<T>)
+                {
+                    const vec4<T> crossed = detail::vec4_rotation_cross(qv, v);
+                    return vec4<T>((vec.x + w * v.x) + crossed.x, (vec.y + w * v.y) + crossed.y,
+                                   (vec.z + w * v.z) + crossed.z, (vec.w + w * v.w) + crossed.w);
+                }
+                else
+                    return vec + w * v + detail::vec4_rotation_cross(qv, v);
+            }
         }
 
         // Rotate a vec4 (as 3D vector in xyzw) by this quaternion
@@ -7661,9 +8258,33 @@ namespace dex
         /// @return Rotated direction; general non-unit rotation is unsupported.
         forcedinline vec4<T> rotate(const vec4<T>& vec) const
         {
-            vec4<T> qv(x, y, z, T(0.0));
-            vec4<T> vp = T(2.0) * qv.dot(vec) * qv + (T(2.0) * q.w * q.w - T(1.0)) * vec + T(2.0) * q.w * qv.cross(vec);
-            return vp;
+            if constexpr (std::is_same_v<T, float> || (INSTRSET >= 8 && std::is_same_v<T, double>))
+            {
+                using V = Vector_t<T, 4>;
+                const vec4<T> qv(permute4<0, 1, 2, -1>(q.vcl));
+                const V scalar = permute4<3, 3, 3, 3>(q.vcl);
+                const V dot = V(T(2) * qv.dot(vec));
+                const V cross = detail::vec4_rotation_cross(qv, vec).vcl;
+                return vec4<T>((dot * qv.vcl + (V(T(2)) * scalar * scalar - V(T(1))) * vec.vcl) + (V(T(2)) * scalar) * cross);
+            }
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double8>)
+            {
+                const vec4<T> qv(x, y, z, T(0));
+                const T dot = T(2) * qv.dot(vec);
+                const T vweight = T(2) * w * w - T(1);
+                const T cweight = T(2) * w;
+                const auto crossW = detail::vec4_rotation_cross(qv, vec).w;
+                return vec4<T>((dot * x + vweight * vec.x) + cweight * (y * vec.z - z * vec.y),
+                               (dot * y + vweight * vec.y) + cweight * (z * vec.x - x * vec.z),
+                               (dot * z + vweight * vec.z) + cweight * (x * vec.y - y * vec.x),
+                               (dot * T(0) + vweight * vec.w) + cweight * crossW);
+            }
+            else
+            {
+                vec4<T> qv(x, y, z, T(0.0));
+                vec4<T> vp = T(2.0) * qv.dot(vec) * qv + (T(2.0) * q.w * q.w - T(1.0)) * vec + T(2.0) * q.w * detail::vec4_rotation_cross(qv, vec);
+                return vp;
+            }
         }
 
         // Inverse of unit quaternion
@@ -7676,10 +8297,24 @@ namespace dex
         /// @pre This quaternion is nonzero; no zero-length error is reported.
         forcedinline Quaternion inverse() const
         {
-            vec4<T> conj(-q.x, -q.y, -q.z, q.w);
-            vec4<T> sq = q * q;
-            T l2 = sq.x + sq.y + sq.z + sq.w;
-            return Quaternion(conj / vec4<T>(l2));
+            if constexpr (std::is_floating_point_v<T>)
+            {
+                const T squared = ((x * x + y * y) + z * z) + w * w;
+                return Quaternion(-x / squared, -y / squared, -z / squared, w / squared);
+            }
+            else
+            {
+                vec4<T> conj(-q.x, -q.y, -q.z, q.w);
+                vec4<T> sq = [&] {
+                    if constexpr (detail::vec4_scalar_tail_arithmetic_v<T>)
+                        return vec4<T>(q.vcl * q.vcl);
+                    else
+                        return q * q;
+                }();
+                T l2 = sq.x + sq.y + sq.z + sq.w;
+                return Quaternion(conj / vec4<T>(l2));
+
+            }
         }
 
         //Convert quaternion to 3×3 rotation matrix (aligned with VCL usage)
@@ -7725,45 +8360,49 @@ namespace dex
         {
             if constexpr (!std::is_arithmetic_v<T>)
             {
-                Quaternion result;
-
-                for (int index = 0; index < static_cast<int>(elements_v<T>); ++index)
-                {
-                    using ScalarQuaternion = Quaternion<Scalar_t<T>>;
-                    const ScalarQuaternion first(a.q.extract(index));
-                    const ScalarQuaternion second(b.q.extract(index));
-                    result.q.insert(index, ScalarQuaternion::slerp(first, second, t.extract(index)).q);
-                }
-
-                return result;
+                return Quaternion(detail::quat_slerp_lanes(a.q, b.q, t));
             }
             else
             {
                 T dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-                Quaternion target = b;
-
-                if (dot < T(0))
-                {
+                const bool negative = dot < T(0);
+                if (negative)
                     dot = -dot;
-                    target.q = -target.q;
-                }
-
-                dot = std::clamp(dot, T(-1), T(1));
-
+                // Dots above the clamp limit also take the normalized linear branch.
                 if (dot > T(0.9995))
                 {
-                    Quaternion result(a.q + (target.q - a.q) * vec4<T>(t));
-                    return result.normalized();
+                    Quaternion target = b;
+                    if (negative)
+                    {
+                        if constexpr (detail::vec4_scalar_geometry_v<T>)
+                            target.q = vec4<T>(-target.q.vcl);
+                        else
+                            target.q = -target.q;
+                    }
+                    if constexpr (std::is_same_v<T, double>)
+                    {
+                        const vec4<T> difference(target.q.vcl - a.q.vcl);
+                        const vec4<T> scaled(difference.vcl * vec4<T>(t).vcl);
+                        Quaternion result(vec4<T>(a.q.vcl + scaled.vcl));
+                        return result.normalized();
+                    }
+                    else
+                    {
+                        Quaternion result(a.q + (target.q - a.q) * vec4<T>(t));
+                        return result.normalized();
+                    }
                 }
-
+                using V = Vector_t<T, 4>;
+                const V target = sign_combine(b.q.vcl, V(negative ? -T(0) : T(0)));
                 const T initialAngle = std::acos(dot);
                 const T angle = initialAngle * t;
                 const T sine = std::sin(angle);
                 const T initialSine = std::sin(initialAngle);
                 const T firstWeight = std::cos(angle) - dot * sine / initialSine;
                 const T secondWeight = sine / initialSine;
-                Quaternion result(a.q * vec4<T>(firstWeight) + target.q * vec4<T>(secondWeight));
-                return result.normalized();
+                const V raw = a.q.vcl * V(firstWeight) + target * V(secondWeight);
+                const T length = std::sqrt(horizontal_add(raw * raw));
+                return Quaternion(vec4<T>(raw * V(T(1) / (length + Epsilon<T>))));
             }
         }
     };
