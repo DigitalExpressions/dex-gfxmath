@@ -707,10 +707,24 @@ namespace dex::detail
     {
         using W = vec3_geometry_wide_t<T>;
         const T fallback = T(1) / std::numeric_limits<Scalar_t<T>>::epsilon();
-        const W denominator(b.x, b.y);
-        return vec3_geometry_from_pair<T, Layout>(
-            select(denominator != W(0), W(a, a) / denominator, W(fallback, fallback)),
-            select(b.z != T(0), a / b.z, fallback));
+        if constexpr (std::is_same_v<T, double2>)
+        {
+            vec3_check_coordinate_storage<T, Layout>();
+            static_assert(sizeof(W) == 2 * sizeof(T));
+            const W denominator(b.y, b.z);
+            const W yz = select(denominator != W(0), W(a, a) / denominator, W(fallback, fallback));
+            vec3<T, Layout> result;
+            result.x = select(b.x != T(0), a / b.x, fallback);
+            std::memcpy(reinterpret_cast<char*>(&result) + sizeof(T), &yz, sizeof(yz));
+            return result;
+        }
+        else
+        {
+            const W denominator(b.x, b.y);
+            return vec3_geometry_from_pair<T, Layout>(
+                select(denominator != W(0), W(a, a) / denominator, W(fallback, fallback)),
+                select(b.z != T(0), a / b.z, fallback));
+        }
     }
 
     template <typename T, vec3_layout Layout>
@@ -765,12 +779,29 @@ namespace dex::detail
     }
 
     template <typename T, vec3_layout Layout>
+    inline constexpr bool vec3_tail_distance_squared_v =
+        (INSTRSET < 5 && std::is_same_v<T, float> && Layout != vec3_layout::padded) ||
+        (INSTRSET >= 8 && std::is_same_v<T, float> && Layout != vec3_layout::packed) ||
+        (INSTRSET < 5 && std::is_same_v<T, double> && Layout != vec3_layout::legacy) ||
+        (INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::padded);
+
+    template <typename T, vec3_layout Layout>
     forcedinline T vec3_scalar_distance_squared(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
     {
-        const auto xy = vec3_scalar_xy(a.x, a.y) - vec3_scalar_xy(b.x, b.y);
-        const auto squares = xy * xy;
-        const T z = a.z - b.z;
-        return (squares.extract(0) + squares.extract(1)) + z * z;
+        if constexpr (vec3_tail_distance_squared_v<T, Layout>)
+        {
+            const auto yz = vec3_scalar_xy(a.y, a.z) - vec3_scalar_xy(b.y, b.z);
+            const auto squares = yz * yz;
+            const T x = a.x - b.x;
+            return (x * x + squares.extract(0)) + squares.extract(1);
+        }
+        else
+        {
+            const auto xy = vec3_scalar_xy(a.x, a.y) - vec3_scalar_xy(b.x, b.y);
+            const auto squares = xy * xy;
+            const T z = a.z - b.z;
+            return (squares.extract(0) + squares.extract(1)) + z * z;
+        }
     }
 
     template <typename T, vec3_layout Layout>
@@ -803,6 +834,42 @@ namespace dex::detail
         vec3<T, Layout> result;
         std::memcpy(static_cast<void*>(&result), coordinates.data(), sizeof(coordinates));
         return result;
+    }
+
+    // Work on the active spatial coordinates, then restore the reserved
+    // scalar from the destination without evaluating it as a numeric value.
+    template <typename T, typename Operation>
+    forcedinline void vec3_padded_arithmetic_assign(vec3<T, vec3_layout::padded>& a, const vec3<T, vec3_layout::padded>& b, Operation operation) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        using D = vec3<T, vec3_layout::padded>;
+        const V result = operation(vec3_geometry_spatial(a), vec3_geometry_spatial(b));
+        const V original = std::bit_cast<V>(a);
+        a = std::bit_cast<D>(blend4<4, 5, 6, 3>(original, result));
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_cross_coordinates(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
+    {
+        return vec3_xyz_bytes<T, Layout>(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_lane_cross(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
+    {
+        using D = vec3<T, Layout>;
+        using S = Scalar_t<T>;
+        constexpr int lanes = elements_v<T>;
+        using A = std::array<S, 3 * lanes>;
+        const auto av = std::bit_cast<A>(a), bv = std::bit_cast<A>(b);
+        A result;
+        for (int i = 0; i < lanes; ++i)
+        {
+            result[i] = av[i + lanes] * bv[i + 2 * lanes] - av[i + 2 * lanes] * bv[i + lanes];
+            result[i + lanes] = av[i + 2 * lanes] * bv[i] - av[i] * bv[i + 2 * lanes];
+            result[i + 2 * lanes] = av[i] * bv[i + lanes] - av[i + lanes] * bv[i];
+        }
+        return std::bit_cast<D>(result);
     }
 
     template <typename T, vec3_layout Layout>
@@ -929,6 +996,133 @@ namespace dex::detail
         (std::is_same_v<T, float> && (INSTRSET < 8 || Layout == vec3_layout::legacy)) ||
         (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>) ||
         (INSTRSET >= 8 && std::is_same_v<T, float4>);
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_comparison_components(T x, T y, T z) noexcept
+    {
+        if constexpr (Layout == vec3_layout::padded)
+            return std::bit_cast<vec3<T, Layout>>(std::array<T, 4>{x, y, z, T(0)});
+        else
+            return vec3_xyz_bytes<T, Layout>(x, y, z);
+    }
+
+    template <typename T, vec3_layout Layout, typename V>
+    forcedinline vec3<T, Layout> vec3_tail_result(T x, V yz) noexcept
+    {
+        vec3_check_coordinate_storage<T, Layout>();
+        static_assert(std::is_trivially_copyable_v<V> && sizeof(V) >= 2 * sizeof(T));
+        vec3<T, Layout> result;
+        result.x = x;
+        std::memcpy(reinterpret_cast<char*>(&result) + sizeof(T), &yz, 2 * sizeof(T));
+        return result;
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline Vector_t<T, 4> vec3_bounded_spatial(const vec3<T, Layout>& a) noexcept
+    {
+        vec3_check_coordinate_storage<T, Layout>();
+        using V = Vector_t<T, 4>;
+        static_assert(std::is_trivially_copyable_v<V> && sizeof(V) == 4 * sizeof(T));
+        V value(T(0));
+        std::memcpy(static_cast<void*>(&value), static_cast<const void*>(&a), 3 * sizeof(T));
+        return value;
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_bounded_result(Vector_t<T, 4> value) noexcept
+    {
+        vec3_check_coordinate_storage<T, Layout>();
+        static_assert(std::is_trivially_copyable_v<Vector_t<T, 4>>);
+        vec3<T, Layout> result;
+        std::memcpy(static_cast<void*>(&result), &value, 3 * sizeof(T));
+        return result;
+    }
+
+    // Keep X available for a dependent scalar call. Round Y/Z together and
+    // assemble one padded result, avoiding cross-point coordinate shuffles.
+    template <rounding_direction Direction, typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_round_padded_float(const vec3<T, Layout>& a) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        const V yz = component_native_rounding<Direction>(V(a.y, a.z, T(0), T(0)));
+        T rounded_x;
+        if constexpr (Direction == rounding_direction::down)
+            rounded_x = std::floor(a.x);
+        else
+            rounded_x = std::ceil(a.x);
+        const V x(rounded_x, T(0), T(0), T(0));
+        return vec3_geometry_result<T, Layout>(blend4<4, 0, 1, 2>(yz, x));
+    }
+
+    template <bool Minimum, typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_extreme_scalar_spatial_x(const vec3<T, Layout>& a, T b) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        auto result = vec3_geometry_result<T, Layout>(vec3_scalar_extreme<Minimum>(vec3_geometry_spatial(a), V(b, b, b, T(0))));
+        result.x = vec3_component_extreme<Minimum>(a.x, b);
+        return result;
+    }
+
+    template <bool Minimum, typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_extreme_scalar_components(const vec3<T, Layout>& a, T b) noexcept
+    {
+        return vec3_comparison_components<T, Layout>(vec3_component_extreme<Minimum>(a.x, b),
+                                                     vec3_component_extreme<Minimum>(a.y, b),
+                                                     vec3_component_extreme<Minimum>(a.z, b));
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_saturate_yz_bytes(const vec3<T, Layout>& a) noexcept
+    {
+        const auto yz = vec3_scalar_xy(a.y, a.z);
+        using V = std::remove_cvref_t<decltype(yz)>;
+        const auto clamped = max(min(yz, V(1)), V(0));
+        return vec3_tail_result<T, Layout>(saturate(a.x), clamped);
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_saturate_spatial_x(const vec3<T, Layout>& a) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        const V v = vec3_geometry_spatial(a);
+        auto result = vec3_geometry_result<T, Layout>(max(min(v, V(1)), V(0)));
+        result.x = saturate(a.x);
+        return result;
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_sign_coordinates_yz(const vec3<T, Layout>& a) noexcept
+    {
+        const auto yz = vec3_scalar_xy(a.y, a.z);
+        using V = std::remove_cvref_t<decltype(yz)>;
+        const auto result = sign_combine(V(1), min(yz, V(0)));
+        const T x = std::copysign(T(1), std::min(T(0), a.x));
+        return vec3_comparison_components<T, Layout>(x, result.extract(0), result.extract(1));
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline vec3<T, Layout> vec3_sign_coordinates_bounded(const vec3<T, Layout>& a) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        const V v = vec3_bounded_spatial(a);
+        return vec3_geometry_result<T, Layout>(sign_combine(V(T(1), T(1), T(1), T(0)), min(v, V(0))));
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline bool vec3_greater_coordinates_spatial(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
+    {
+        auto mask = vec3_geometry_spatial(a) > vec3_geometry_spatial(b);
+        mask.insert(3, true);
+        return horizontal_and(mask);
+    }
+
+    template <typename T, vec3_layout Layout>
+    forcedinline bool vec3_greater_coordinates_bounded(const vec3<T, Layout>& a, const vec3<T, Layout>& b) noexcept
+    {
+        auto mask = vec3_bounded_spatial(a) > vec3_bounded_spatial(b);
+        mask.insert(3, true);
+        return horizontal_and(mask);
+    }
 
     template <bool Minimum, typename T, vec3_layout Layout, vec3_layout Other>
     forcedinline vec3<T, Layout> vec3_minmax(const vec3<T, Layout>& a, const vec3<T, Other>& b) noexcept
@@ -1072,38 +1266,147 @@ namespace dex::detail
             return a+weight*(b-a);
     }
 
+    template <bool Mix, typename T, vec3_layout Layout, typename L>
+    forcedinline vec3<T, Layout> vec3_native_blend_coordinates_components(const vec3<T, Layout>& a, const vec3<T, Layout>& b, const L& weight) noexcept
+    {
+        if constexpr (std::is_same_v<L, vec3<T, Layout>>)
+            return vec3_computed_components<T, Layout>(vec3_blend_component<Mix>(a.x, b.x, weight.x),
+                                                       vec3_blend_component<Mix>(a.y, b.y, weight.y),
+                                                       vec3_blend_component<Mix>(a.z, b.z, weight.z));
+        else
+        {
+            const T t(weight);
+            return vec3_computed_components<T, Layout>(vec3_blend_component<Mix>(a.x, b.x, t),
+                                                       vec3_blend_component<Mix>(a.y, b.y, t),
+                                                       vec3_blend_component<Mix>(a.z, b.z, t));
+        }
+    }
+
+    template <bool Mix, typename T, vec3_layout Layout, typename L>
+    forcedinline vec3<T, Layout> vec3_blend_coordinates_spatial_x(const vec3<T, Layout>& a, const vec3<T, Layout>& b, const L& weight) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        const V av = vec3_geometry_spatial(a), bv = vec3_geometry_spatial(b);
+        V t;
+        if constexpr (std::is_same_v<L, vec3<T, Layout>>)
+            t = vec3_geometry_spatial(weight);
+        else
+            t = V(weight, weight, weight, T(0));
+        auto result = vec3_geometry_result<T, Layout>(permute4<0, 1, 2, -1>(vec3_blend_component<Mix>(av, bv, t)));
+        if constexpr (std::is_same_v<L, vec3<T, Layout>>)
+            result.x = vec3_blend_component<Mix>(a.x, b.x, weight.x);
+        else
+            result.x = vec3_blend_component<Mix>(a.x, b.x, weight);
+        return result;
+    }
+
+    template <bool Mix, typename T, vec3_layout Layout, typename L>
+    forcedinline vec3<T, Layout> vec3_blend_coordinates_yz(const vec3<T, Layout>& a, const vec3<T, Layout>& b, const L& weight) noexcept
+    {
+        const vec3<T, Layout> t(weight);
+        const auto yz = vec3_blend_component<Mix>(vec3_scalar_xy(a.y, a.z), vec3_scalar_xy(b.y, b.z), vec3_scalar_xy(t.y, t.z));
+        return vec3_comparison_components<T, Layout>(vec3_blend_component<Mix>(a.x, b.x, t.x), yz.extract(0), yz.extract(1));
+    }
+
+    template <bool Mix, typename T, vec3_layout Layout, typename L>
+    forcedinline vec3<T, Layout> vec3_blend_coordinates_yz_bytes(const vec3<T, Layout>& a, const vec3<T, Layout>& b, const L& weight) noexcept
+    {
+        const vec3<T, Layout> t(weight);
+        const auto yz = vec3_blend_component<Mix>(vec3_scalar_xy(a.y, a.z), vec3_scalar_xy(b.y, b.z), vec3_scalar_xy(t.y, t.z));
+        return vec3_tail_result<T, Layout>(vec3_blend_component<Mix>(a.x, b.x, t.x), yz);
+    }
+
+    template <bool Mix, typename T, vec3_layout Layout, typename L>
+    forcedinline vec3<T, Layout> vec3_blend_coordinates_bounded_bytes(const vec3<T, Layout>& a, const vec3<T, Layout>& b, const L& weight) noexcept
+    {
+        using V = Vector_t<T, 4>;
+        const V av = vec3_bounded_spatial(a), bv = vec3_bounded_spatial(b);
+        V t;
+        if constexpr (std::is_same_v<L, vec3<T, Layout>>)
+            t = vec3_bounded_spatial(weight);
+        else
+            t = V(weight, weight, weight, T(0));
+        return vec3_bounded_result<T, Layout>(vec3_blend_component<Mix>(av, bv, t));
+    }
+
     // Keep the generic lerp/mix signatures and exact expressions. For the
     // selected scalar layouts, expose Y/Z or the complete padded spatial value
     // to the compiler while preserving a scalar X dependency where necessary.
     template <typename T,vec3_layout Layout>
     struct Vec3Blend<vec3<T,Layout>>
     {
-        using D=vec3<T,Layout>;
+        using D = vec3<T, Layout>;
+
+        template <typename L> static constexpr bool lerp_computed =
+            INSTRSET < 5 && (std::is_same_v<T, double8> || std::is_same_v<T, float16>) && std::is_same_v<L, T>;
+
+        template <typename L> static constexpr bool lerp_hybrid =
+            std::is_same_v<T, float> && (std::is_same_v<L, D> || std::is_same_v<L, T>) && ((INSTRSET < 5 && Layout != vec3_layout::padded) || (INSTRSET >= 8 && (Layout == vec3_layout::packed || (Layout == vec3_layout::legacy && std::is_same_v<L, D>))));
+
+        template <typename L> static constexpr bool lerp_head =
+            std::is_same_v<T, double> && (std::is_same_v<L, D> || std::is_same_v<L, T>) && (Layout == vec3_layout::packed || (INSTRSET >= 8 && Layout == vec3_layout::padded && std::is_same_v<L, D>));
+
+        template <typename L> static constexpr bool lerp_tailcopy =
+            INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::padded && std::is_same_v<L, T>;
+
+        static constexpr bool mix_spatialcopy =
+            std::is_same_v<T, float> && Layout == vec3_layout::padded;
+
+        static constexpr bool mix_head =
+            std::is_same_v<T, double> && (Layout == vec3_layout::packed || (INSTRSET >= 8 && Layout == vec3_layout::padded));
+
+        static constexpr bool mix_tailcopy =
+            INSTRSET < 5 && std::is_same_v<T, double> && Layout == vec3_layout::padded;
+
         template <typename L> static constexpr bool use_lerp =
+            (lerp_computed<L>) ||
+            (lerp_hybrid<L>) ||
+            (lerp_head<L>) ||
+            (lerp_tailcopy<L>) ||
             (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_floating_point_v<T> &&
              (std::is_same_v<L,D> || std::is_same_v<L,T>)) ||
             (INSTRSET >= 8 && Layout == vec3_layout::padded && std::is_same_v<T,float> && std::is_same_v<L,D>);
-        static constexpr bool use_mix = INSTRSET < 5 &&
-            ((Layout == vec3_layout::padded && std::is_floating_point_v<T>) ||
-             (Layout == vec3_layout::packed && std::is_same_v<T,float>));
+        static constexpr bool use_mix =
+            (mix_spatialcopy) ||
+            (mix_head) ||
+            (mix_tailcopy) ||
+            (INSTRSET < 5 && ((Layout == vec3_layout::padded && std::is_floating_point_v<T>) ||
+             (Layout == vec3_layout::packed && std::is_same_v<T,float>)));
 
         template <typename L>
         static forcedinline D lerp(const D& a,const D& b,const L& weight) noexcept
         {
-            const D t(weight);
-            if constexpr (std::is_same_v<T,double>)
-                return vec3_geometry_result<T,Layout>(permute4<0,1,2,-1>(vec3_blend_component<false>(
-                    vec3_geometry_spatial(a),vec3_geometry_spatial(b),vec3_geometry_spatial(t))));
+            if constexpr (lerp_computed<L>)
+                return vec3_native_blend_coordinates_components<false>(a, b, weight);
+            else if constexpr (lerp_hybrid<L>)
+                return vec3_blend_coordinates_spatial_x<false>(a, b, weight);
+            else if constexpr (lerp_head<L>)
+                return vec3_blend_coordinates_yz<false>(a, b, weight);
+            else if constexpr (lerp_tailcopy<L>)
+                return vec3_blend_coordinates_yz_bytes<false>(a, b, weight);
             else
             {
-                const auto yz=vec3_blend_component<false>(vec3_scalar_xy(a.y,a.z),vec3_scalar_xy(b.y,b.z),vec3_scalar_xy(t.y,t.z));
-                return {vec3_blend_component<false>(a.x,b.x,t.x),yz.extract(0),yz.extract(1)};
+                const D t(weight);
+                if constexpr (std::is_same_v<T,double>)
+                    return vec3_geometry_result<T,Layout>(permute4<0,1,2,-1>(vec3_blend_component<false>(
+                        vec3_geometry_spatial(a),vec3_geometry_spatial(b),vec3_geometry_spatial(t))));
+                else
+                {
+                    const auto yz=vec3_blend_component<false>(vec3_scalar_xy(a.y,a.z),vec3_scalar_xy(b.y,b.z),vec3_scalar_xy(t.y,t.z));
+                    return {vec3_blend_component<false>(a.x,b.x,t.x),yz.extract(0),yz.extract(1)};
+                }
             }
         }
 
         static forcedinline D mix(const D& a,const D& b,const D& t) noexcept
         {
-            if constexpr (std::is_same_v<T,double>)
+            if constexpr (mix_spatialcopy)
+                return vec3_blend_coordinates_bounded_bytes<true>(a, b, t);
+            else if constexpr (mix_head)
+                return vec3_blend_coordinates_yz<true>(a, b, t);
+            else if constexpr (mix_tailcopy)
+                return vec3_blend_coordinates_yz_bytes<true>(a, b, t);
+            else if constexpr (std::is_same_v<T,double>)
                 return vec3_computed_components<T,Layout>(vec3_blend_component<true>(a.x,b.x,t.x),
                                                             vec3_blend_component<true>(a.y,b.y,t.y),
                                                             vec3_blend_component<true>(a.z,b.z,t.z));
@@ -1157,6 +1460,35 @@ namespace dex::detail
                                  vec3_last_coordinate<2, A...>(value.z, args...));
     }
 
+    template <typename T, vec3_layout Layout, int... A>
+    inline constexpr bool vec3_set_padded_blend_v =
+        INSTRSET >= 8 && Layout == vec3_layout::padded &&
+        (std::is_same_v<T, double> ||
+         (std::is_same_v<T, float> &&
+          (sizeof...(A) == 1 ||
+           (sizeof...(A) == 2 && ((A == 2) && ...)) ||
+           (sizeof...(A) == 3 &&
+            !std::is_same_v<std::integer_sequence<int, A...>, std::integer_sequence<int, 0, 0, 1>> &&
+            !std::is_same_v<std::integer_sequence<int, A...>, std::integer_sequence<int, 0, 1, 2>> &&
+            !std::is_same_v<std::integer_sequence<int, A...>, std::integer_sequence<int, 1, 0, 1>>))));
+
+    // Prepare the selected components together and preserve the reserved scalar.
+    template <int... A, typename T, typename... Args>
+    forcedinline void vec3_set_padded_full(vec3<T, vec3_layout::padded>& value, const Args&... args) noexcept
+    {
+        static_assert(((A >= 0 && A < 3) && ...));
+        using D = vec3<T, vec3_layout::padded>;
+        using V = Vector_t<T, 4>;
+        constexpr int maskX = ((A == 0) || ...);
+        constexpr int maskY = ((A == 1) || ...);
+        constexpr int maskZ = ((A == 2) || ...);
+        const V destination = std::bit_cast<V>(value);
+        const V replacement(vec3_last_coordinate<0, A...>(T(0), args...),
+                            vec3_last_coordinate<1, A...>(T(0), args...),
+                            vec3_last_coordinate<2, A...>(T(0), args...), T(0));
+        value = std::bit_cast<D>(blend4<maskX ? 4 : 0, maskY ? 5 : 1, maskZ ? 6 : 2, 3>(destination, replacement));
+    }
+
     // Selected scalar setters let the compiler vectorize complete XYZ transfers.
     // The byte copy leaves any reserved padded coordinate intact.
     template <typename T, vec3_layout Layout, int... A>
@@ -1205,6 +1537,25 @@ namespace dex::detail
         else
             vec3_store_padded_result(value, to_double(coordinates));
     }
+
+    template <typename T, vec3_layout Layout>
+    struct Vec3Saturate<vec3<T, Layout>>
+    {
+        static constexpr bool use =
+            (INSTRSET < 5 && ((std::is_same_v<T, float> && Layout == vec3_layout::padded) || (std::is_same_v<T, double> && Layout == vec3_layout::packed))) ||
+            (INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::legacy);
+
+        static forcedinline vec3<T, Layout> apply(const vec3<T, Layout>& a) noexcept
+        {
+            if constexpr (INSTRSET < 5 && ((std::is_same_v<T, float> && Layout == vec3_layout::padded) || (std::is_same_v<T, double> && Layout == vec3_layout::packed)))
+                return vec3_saturate_yz_bytes(a);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::legacy)
+                return vec3_saturate_spatial_x(a);
+            else
+                return {saturate(a.x), saturate(a.y), saturate(a.z)};
+        }
+    };
+
 } // namespace dex::detail
 #endif // GFXMATH_VEC3
 
@@ -1249,6 +1600,20 @@ namespace dex::detail
         const Wide xy(value.x, value.y), zw(value.z, value.w);
         std::memcpy(static_cast<void*>(&value.x), &xy, sizeof(xy));
         std::memcpy(static_cast<void*>(&value.z), &zw, sizeof(zw));
+    }
+
+    // Expose the four independent double2 components as one contiguous result.
+    template <int Coordinate, int Sign, typename T>
+    forcedinline vec4<T> vec4_axis_double_pair(T w) noexcept
+    {
+        static_assert(std::is_same_v<T, double2> && Coordinate >= 0 && Coordinate < 3);
+        vec4_check_coordinate_storage<T>();
+        std::array<double, 8> coordinates{};
+        std::fill_n(coordinates.data() + 2 * Coordinate, 2, double(Sign));
+        w.store(coordinates.data() + 6);
+        vec4<T> result;
+        std::memcpy(static_cast<void*>(&result.x), coordinates.data(), sizeof(coordinates));
+        return result;
     }
 
     template <typename T>
@@ -1399,7 +1764,7 @@ namespace dex::detail
     template <typename T>
     forcedinline vec4<T> vec4_rotation_cross(const vec4<T>& a, const vec4<T>& b) noexcept
     {
-        if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+        if constexpr (vec4_scalar_geometry_v<T>)
             return vec4_spatial_cross(a, b);
         else
             return a.cross(b);
@@ -1792,6 +2157,21 @@ namespace dex::detail
 
     // Select scalar spatial coordinates in a native VCL register, then copy
     // exactly the active coordinates into the existing result layout.
+    // Two selected scalar coordinates are consecutive in this result. Copying
+    // the native pair directly lets Clang vectorize the compact output loop.
+    template <typename Out, int A0, int A1, int A2 = -1, typename T>
+    forcedinline Out vec4_gather_double_pair(const vec4<T>& value) noexcept
+    {
+        static_assert(std::is_same_v<T, double> && A0 >= 0 && A0 < 4 && A1 >= 0 && A1 < 4 && A2 >= -1 && A2 < 4);
+        static_assert(std::is_standard_layout_v<Out> && offsetof(Out, x) == 0 && offsetof(Out, y) == sizeof(T));
+        const double2 xy(vec4_coordinate<A0>(value), vec4_coordinate<A1>(value));
+        Out result;
+        std::memcpy(static_cast<void*>(&result.x), &xy, 2 * sizeof(T));
+        if constexpr (A2 >= 0)
+            result.z = vec4_coordinate<A2>(value);
+        return result;
+    }
+
     template <typename Out, int... A, typename T>
     forcedinline Out vec4_spatial_gather(const vec4<T>& value) noexcept
     {
@@ -1810,7 +2190,10 @@ namespace dex::detail
             ((result[i++] = A), ...);
             return result;
         }();
-        const auto coordinates = permute4<indices[0], indices[1], indices[2], indices[3]>(value.vcl);
+        constexpr bool repeatLast = count == 2 && INSTRSET < 5 && std::is_same_v<T, float> &&
+            ((indices[0] == 3 && indices[1] < 2) || (indices[1] == 3 && indices[0] < 2));
+        const auto coordinates = permute4<indices[0], indices[1], repeatLast ? indices[1] : indices[2],
+                                           repeatLast ? indices[1] : indices[3]>(value.vcl);
         Out result;
         std::memcpy(static_cast<void*>(&result.x), &coordinates, count * sizeof(T));
         return result;
@@ -1821,6 +2204,8 @@ namespace dex::detail
         (INSTRSET < 5 && std::is_same_v<T, float> &&
             ((A0 == 0 && A1 >= 2) || (A1 == 0 && A0 >= 2))) ||
         (INSTRSET < 5 && std::is_same_v<T, double> && A0 % 2 == 0 && A1 % 2 == 0) ||
+        (INSTRSET < 5 && std::is_same_v<T, float> && ((A0 == 3 && A1 < 2) || (A1 == 3 && A0 < 2))) ||
+        (INSTRSET >= 8 && std::is_same_v<T, double> && ((A0 == 0 && A1 >= 2) || (A1 == 0 && A0 >= 2))) ||
         (INSTRSET >= 8 && std::is_same_v<T, float> && A0 == A1 && A0 != 0);
 
     template <typename T, int A0, int A1, int A2>
@@ -1830,7 +2215,9 @@ namespace dex::detail
             !(A0 >= 1 && A1 == 1 && A2 >= 2) &&
             // The permutations with two Y coordinates and Z are faster with scalar component selection.
             !((A0 == 1 && A1 == 2 && A2 == 1) || (A0 == 2 && A1 == 1 && A2 == 1))) ||
-        (INSTRSET >= 8 && std::is_same_v<T, double> && (A0 == A1 || A0 == A2 || A1 == A2));
+        (INSTRSET >= 8 && std::is_same_v<T, double> &&
+            (A0 == A1 || A0 == A2 || A1 == A2 ||
+             (A1 == 3 && A0 < 2 && A2 < 2) || (A1 == 0 && A0 >= 2 && A2 >= 2)));
 
     // The blend selects the last replacement per coordinate, so both repeated
     // indices and by-value arguments that originally alias the vector retain

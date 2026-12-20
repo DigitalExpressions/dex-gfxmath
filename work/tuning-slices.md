@@ -2,6 +2,49 @@
 
 Use the [approved tuning instructions](bench-tuning-instructions.md) and [completed benchmark baseline](baseline-review.md) to guide tuning. The plan groups the confirmed MagnumMath leads in the baseline by type and operation family. Start with leads greater than 1.10x, considering both relative lead and the absolute time that can be saved.
 
+## Completed tuning work
+
+| Slice | Status | Priority outcome | Evidence |
+| --- | --- | --- | --- |
+| 1.1 | Applied and verified | 2 GfxMath wins, 14 confirmed ties, 1 remaining 6% loss in the archived harness. A direct-call diagnostic confirms a tie for that last case. All 17 improved. | [Detailed results](tuning-1.1/results.md) |
+| 1.2 | Applied and verified | 9 GfxMath wins and 2 inconclusive results in the original harness. All 11 improved. The aligned AVX2 diagnostic confirms a floor tie and leaves ceil inconclusive with a favorable GfxMath median. | [Detailed results](tuning-1.2/results.md) |
+| 1.3 | Applied and verified | 10 GfxMath wins, 9 ties, 6 MagnumMath wins and 1 inconclusive. Of the 26 priority cases, 22 improved by more than 3%. The large-array extraction checks also improved. | [Detailed results](tuning-1.3/results.md) |
+| 1.4 | Applied and verified | 34 GfxMath wins, 52 confirmed ties, 14 MagnumMath wins and 11 inconclusive across the 111 archived priority rows. 43 improved during slice 1.4, and 103 improved against the archived baseline. The direct-call diagnostic gives 60 wins, 45 ties and 6 losses. | [Detailed results](tuning-1.4/results.md) |
+| 1.5 | Applied and verified | 2 GfxMath wins, 3 confirmed ties, 9 MagnumMath wins and 2 inconclusive across the 16 archived priority rows. 6 improved during the slice. Across all 236 rows, confirmed MagnumMath wins fell from 32 to 24. | [Detailed results](tuning-1.5/results.md) |
+| 1.6 | Applied and verified | 3 GfxMath wins, 3 confirmed ties, 14 MagnumMath wins and 4 inconclusive across the 24 archived priority rows. 8 improved during the slice. Across all 484 rows, confirmed MagnumMath wins fell from 25 to 16. The direct-call diagnostic gives 6 wins, 5 ties, 9 losses and 4 inconclusive. | [Detailed results](tuning-1.6/results.md) |
+| 1.7 | Applied and verified | 1 GfxMath win, 2 MagnumMath wins and 2 inconclusive across the 5 archived priority rows. 3 improved during the slice. Related AVX2 vec2f4 vector-weight lerp and mix improved by approximately 2.1x. Across the 456 scope rows, confirmed MagnumMath wins fell from 28 to 26. | [Detailed results](tuning-1.7/results.md) |
+| 1.8 | Final vec2 reconciliation | All 1,844 matched rows freshly measured: 968 GfxMath wins, 637 ties, 94 MagnumMath wins (48 above 10%) and 145 inconclusive. | [Detailed results](tuning-1.8/results.md) |
+| 2.1 | Applied and verified | 0 GfxMath wins, 14 ties, 1 MagnumMath wins and 2 inconclusive across the 17 archived priority rows. 17 improved by more than 3%. The const-reference fixture confirms 2 AVX2 pow wins. | [Detailed results](tuning-2.1/results.md) |
+| 2.2 | Applied and verified | 9 GfxMath wins, 0 ties, 8 MagnumMath wins and 2 inconclusive across the 19 archived priority rows. 11 improved by more than 3%. The aligned AVX2 diagnostic confirms both vec3f4 rounding wins. | [Detailed results](tuning-2.2/results.md) |
+| 2.3 | Applied and verified | 45 GfxMath wins, 24 ties, 97 MagnumMath wins and 16 inconclusive across the 182 archived priority rows. 109 improved by more than 3%. | [Detailed results](tuning-2.3/results.md) |
+| 2.4 | Applied and verified | 442 GfxMath wins, 33 ties, 524 MagnumMath wins and 35 inconclusive across the 1,034 archived priority rows. 197 improved by more than 3%. | [Detailed results](tuning-2.4/results.md) |
+| 2.5 | Applied and verified | 4 GfxMath wins, 2 ties, 103 MagnumMath wins and 1 inconclusive across the 110 archived priority rows. 21 improved by more than 3%. | [Detailed results](tuning-2.5/results.md) |
+| 2.6 | Applied and verified | 20 GfxMath wins, 16 ties, 61 MagnumMath wins and 14 inconclusive across the 111 archived priority rows. 56 improved by more than 3%. | [Detailed results](tuning-2.6/results.md) |
+| 2.7 | Applied and verified | 5 GfxMath wins, 3 ties, 116 MagnumMath wins and 0 inconclusive across the 124 archived priority rows. 20 improved by more than 3%. | [Detailed results](tuning-2.7/results.md) |
+| 2.8 | Final vec3 reconciliation | All 6,102 matched rows freshly measured: 2,724 GfxMath wins, 1,968 ties, 1,036 MagnumMath wins (894 above 10%) and 374 inconclusive. | [Detailed results](tuning-2.8/results.md) |
+| 3.1 | Applied and verified | 2 GfxMath wins, 11 ties, 2 MagnumMath wins and 2 inconclusive across the 17 archived priority rows. 17 improved by more than 3%. | [Detailed results](tuning-3.1/results.md) |
+| 3.2 | Applied and verified | 9 GfxMath wins, 0 ties, 0 MagnumMath wins and 0 inconclusive across the 9 archived priority rows. 9 improved by more than 3%. | [Detailed results](tuning-3.2/results.md) |
+| 3.3 | Applied and verified | 120 GfxMath wins, 96 ties, 44 MagnumMath wins and 10 inconclusive across the 270 archived priority rows. 245 improved by more than 3%. | [Detailed results](tuning-3.3/results.md) |
+| 3.4 | Applied and verified | 1909 GfxMath wins, 377 ties, 294 MagnumMath wins and 392 inconclusive across the 2,972 archived priority rows. 133 improved by more than 3%. | [Detailed results](tuning-3.4/results.md) |
+| 3.5 | Applied and verified | 2 GfxMath wins, 11 ties, 34 MagnumMath wins and 9 inconclusive across 56 valid archived priority rows. 38 improved by more than 3%. Four invalid cross latency rows were measured separately with corrected feedback. | [Detailed results](tuning-3.5/results.md) |
+| 3.6 | Applied and verified | 18 GfxMath wins, 7 ties, 32 MagnumMath wins and 0 inconclusive across 57 archived priority rows. 38 improved by more than 3%. | [Detailed results](tuning-3.6/results.md) |
+| 3.7 | Applied and verified | 0 GfxMath wins, 17 ties, 35 MagnumMath wins and 0 inconclusive across 52 archived priority rows. 25 improved by more than 3%. | [Detailed results](tuning-3.7/results.md) |
+| 3.8 | Final vec4 reconciliation | All 18,650 matched rows reconciled: 11,964 GfxMath wins, 4,998 ties, 591 MagnumMath wins (398 above 10%) and 1,097 inconclusive. | [Detailed results](tuning-3.8/results.md) |
+| 4.1 | Applied and verified | 21 GfxMath wins, 0 ties, 15 MagnumMath wins and 0 inconclusive across 36 archived priority rows. 21 improved by more than 3%. | [Detailed results](tuning-4.1/results.md) |
+| 4.2 | Applied and verified | 4 GfxMath wins, 9 ties, 3 MagnumMath wins and 8 inconclusive across 24 archived priority rows. 21 improved by more than 3%. | [Detailed results](tuning-4.2/results.md) |
+| 4.3 | Applied and verified | 0 GfxMath wins, 2 ties, 12 MagnumMath wins and 2 inconclusive across 16 archived priority rows. 12 improved by more than 3%. | [Detailed results](tuning-4.3/results.md) |
+| 4.4 | Final matrix reconciliation | All 708 matched rows reconciled: 542 GfxMath wins, 58 ties, 41 MagnumMath wins (23 above 10%) and 67 inconclusive. | [Detailed results](tuning-4.4/results.md) |
+| 5.1 | Applied and verified | 20 GfxMath wins, 12 ties, 128 MagnumMath wins and 2 inconclusive across 162 archived priority rows. 127 improved by more than 3%. | [Detailed results](tuning-5.1/results.md) |
+| 5.2 | Applied and verified | 0 GfxMath wins, 3 ties, 29 MagnumMath wins and 3 inconclusive across 35 archived priority rows. 22 improved by more than 3%. | [Detailed results](tuning-5.2/results.md) |
+| 5.3 | Applied and verified | 5 GfxMath wins, 10 ties, 16 MagnumMath wins and 4 inconclusive across 35 archived priority rows. 32 improved by more than 3%. | [Detailed results](tuning-5.3/results.md) |
+| 5.4 | Applied and verified | 8 GfxMath wins, 7 ties, 2 MagnumMath wins and 7 inconclusive across 24 archived priority rows. 21 improved by more than 3%. | [Detailed results](tuning-5.4/results.md) |
+| 5.5 | Trialed and verified, original retained | 0 GfxMath wins, 0 ties, 5 MagnumMath wins and 0 inconclusive across 5 archived priority rows. 0 improved by more than 3%. | [Detailed results](tuning-5.5/results.md) |
+| 5.6 | Applied and verified | 215 GfxMath wins, 67 ties, 180 MagnumMath wins and 78 inconclusive across 540 archived quaternion rows. 144 confirmed leads above 10%. | [Detailed results](tuning-5.6/results.md) |
+
+The vec2 priority sub-slices and final reconciliation are complete. The [full reconciliation inventory](tuning-1.8/reconciliation.csv) records the current result for every original vec2 row, including the remaining leads and inconclusive cases. Slice 2.1 is complete. Slice 2.2 is complete. Slice 2.3 is complete. Slice 2.4 is complete. Slice 2.5 is complete. Slice 2.6 is complete. Slice 2.7 is complete. Final vec3 reconciliation is complete. The [full reconciliation inventory](tuning-2.8/reconciliation.csv) records the current result for every original vec3 row. Slice 3.1 is complete. Slice 3.2 is complete. Slice 3.3 is complete. Slice 3.4 is complete. Slice 3.5 is complete. Slice 3.6 is complete. Slice 3.7 is complete. Final vec4 reconciliation is complete. The [full reconciliation inventory](tuning-3.8/reconciliation.csv) records the current result for every original vec4 row. Slice 4.1 is complete. Slice 4.2 is complete. Slice 4.3 is complete. Final matrix reconciliation is complete. The [full reconciliation inventory](tuning-4.4/reconciliation.csv) records the current result for every original matrix row. Slice 5.1 is complete. Slice 5.2 is complete. Slice 5.3 is complete. Slice 5.4 is complete. Slice 5.5 is complete. Final quaternion reconciliation is complete. The [full reconciliation inventory](tuning-5.6/reconciliation.csv) records the current result for every original quaternion row. All planned tuning slices are complete.
+
+The internal tuning helpers from slices 1.1 and 1.2 are now in `Source/GfxMathDetail.h`. [Header extraction verification](detail-header-check/verification.md) confirms identical generated instructions and successful correctness checks on both benchmark profiles.
+
 ## Type order and initial workload
 
 | Type slice | Type | Confirmed MagnumMath leads | Initial priority leads (>1.10x) |
@@ -90,3 +133,60 @@ Use the completed [benchmark baseline](bench-slices.md) and the separate tuning 
 | 5. Apply and verify an accepted change | Put the approved implementation in `Source/GfxMath.h` as directed by the tuning instructions. Rerun correctness checks and timings through the changed public code. | The comparison links to the new samples and preserves the original measurements for reference. |
 
 Repeat these steps for each selected target. Keep the trial code, measurements, and rationale under `work/` so later slices can distinguish measured gains from ideas still under evaluation.
+
+
+
+<!-- final-cross-type-regression-start -->
+## Final cross-type regression
+
+Completed all 27,844 matched benchmark cases on the committed source. See [final cross-type results](final-regression/results.md) and [second-round targets](final-regression/second-round-targets.csv).
+<!-- final-cross-type-regression-end -->
+
+<!-- round2-vec3-swizzles-start -->
+## Second tuning round
+
+Completed the vec3 swizzles and indexed get/set slice. 58 of 383 original AVX2 priority cases improved by more than 3%. [Detailed results](tuning-round2-vec3-swizzles/results.md).
+<!-- round2-vec3-swizzles-end -->
+
+
+<!-- round2-vec3-arithmetic-start -->
+Completed the second-round vec3 arithmetic, reductions, construction and transfers slice. 4 priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec3-arithmetic/results.md).
+<!-- round2-vec3-arithmetic-end -->
+
+<!-- round2-vec3-geometry-start -->
+Completed the second-round vec3 division and geometry slice. 3 priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec3-geometry/results.md).
+<!-- round2-vec3-geometry-end -->
+
+
+<!-- round2-vec3-comparison-start -->
+Completed the second-round vec3 comparison and interpolation slice. 4 priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec3-comparison/results.md).
+<!-- round2-vec3-comparison-end -->
+
+<!-- round2-vec3-rounding-start -->
+Completed the second-round vec3 rounding, remainder and transcendental functions slice. 2 priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec3-rounding/results.md).
+<!-- round2-vec3-rounding-end -->
+
+
+<!-- round2-vec3-reconciliation-start -->
+Second-round vec3 reconciliation completed for all 6,102 cases. 895 priority losses remain. 0 changed-kernel regressions confirmed in focused raw and relative measurements. [Detailed reconciliation](tuning-round2-vec3-reconciliation/results.md).
+<!-- round2-vec3-reconciliation-end -->
+
+<!-- round2-vec4-swizzles-start -->
+Completed the second-round vec4 swizzles and indexed get/set slice. 11 archived priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec4-swizzles/results.md).
+<!-- round2-vec4-swizzles-end -->
+
+<!-- round2-vec4-construction-arithmetic-start -->
+Completed the second-round vec4 construction, transfers, arithmetic and reductions slice. 21 archived priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec4-construction-arithmetic/results.md).
+<!-- round2-vec4-construction-arithmetic-end -->
+
+<!-- round2-vec4-geometry-start -->
+Completed the second-round vec4 division and geometry slice. 4 archived priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec4-geometry/results.md).
+<!-- round2-vec4-geometry-end -->
+
+<!-- round2-vec4-comparison-start -->
+Completed the second-round vec4 comparison and interpolation slice. 1 archived priority cases improved by more than 3% with changed DEX kernels. [Detailed results](tuning-round2-vec4-comparison/results.md).
+<!-- round2-vec4-comparison-end -->
+
+<!-- round2-vec4-reconciliation-start -->
+Second-round vec4 reconciliation completed for all 18,650 cases. 365 priority losses remain. 1 linked-binary changed-kernel slowdowns confirmed, including 1 explained by code placement. 0 source-attributable regressions remain. [Detailed reconciliation](tuning-round2-vec4-reconciliation/results.md).
+<!-- round2-vec4-reconciliation-end -->

@@ -663,6 +663,10 @@ namespace dex
     }
     namespace detail
     {
+        template <typename T> struct Vec3Saturate
+        {
+            static constexpr bool use = false;
+        };
         template <typename T> struct Vec4Saturate
         {
             static constexpr bool use = false;
@@ -672,7 +676,13 @@ namespace dex
     /// @brief Clamp each value or native lane to the inclusive interval [0, 1].
     template <typename T> constexpr forcedinline T saturate(T v)
     {
-        if constexpr (detail::Vec4Saturate<T>::use)
+        if constexpr (detail::Vec3Saturate<T>::use)
+        {
+            if (!std::is_constant_evaluated())
+                return detail::Vec3Saturate<T>::apply(v);
+            return clamp(v, T(0), T(1));
+        }
+        else if constexpr (detail::Vec4Saturate<T>::use)
             return detail::Vec4Saturate<T>::apply(v);
         else
             return clamp(v, T(0), T(1));
@@ -1167,6 +1177,12 @@ namespace dex
 
 #if defined(GFXMATH_VEC4) || defined(GFXMATH_ALL)
 	template <typename T> class vec4;
+    namespace detail
+    {
+        template <int Coordinate, int Sign, typename T>
+        forcedinline vec4<T> vec4_axis_double_pair(T w) noexcept;
+    }
+
 	//#define VEC4ZERO {0,0,0,0}
 	//#define VEC4POSX {1,0,0,1}
 	//#define VEC4POSY {0,1,0,1}
@@ -1189,25 +1205,61 @@ namespace dex
 	template <typename T = float> forcedinline const vec4<T> vec4Zero(T(w) = T(0)) { return vec4<T>{0, 0, 0, w}; };
     /// @brief Return positive X direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4PosX(T(w) = T(0)) { return vec4<T>{1, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosX(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<0, 1>(w);
+        else
+            return vec4<T>{1, 0, 0, w};
+    };
     /// @brief Return positive Y direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4PosY(T(w) = T(0)) { return vec4<T>{0, 1, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosY(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<1, 1>(w);
+        else
+            return vec4<T>{0, 1, 0, w};
+    };
     /// @brief Return positive Z direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4PosZ(T(w) = T(0)) { return vec4<T>{0, 0, 1, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4PosZ(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<2, 1>(w);
+        else
+            return vec4<T>{0, 0, 1, w};
+    };
     /// @brief Return zero XYZ and W, defaulting to positive one.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
 	template <typename T = float> forcedinline const vec4<T> vec4PosW(T(w) = T(1)) { return vec4<T>{0, 0, 0, w}; };
     /// @brief Return negative X direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4NegX(T(w) = T(0)) { return vec4<T>{-1, 0, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegX(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<0, -1>(w);
+        else
+            return vec4<T>{-1, 0, 0, w};
+    };
     /// @brief Return negative Y direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4NegY(T(w) = T(0)) { return vec4<T>{0, -1, 0, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegY(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<1, -1>(w);
+        else
+            return vec4<T>{0, -1, 0, w};
+    };
     /// @brief Return negative Z direction with the supplied W component.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
-	template <typename T = float> forcedinline const vec4<T> vec4NegZ(T(w) = T(0)) { return vec4<T>{0, 0, -1, w}; };
+	template <typename T = float> forcedinline const vec4<T> vec4NegZ(T(w) = T(0))
+    {
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, double2>)
+            return detail::vec4_axis_double_pair<2, -1>(w);
+        else
+            return vec4<T>{0, 0, -1, w};
+    };
     /// @brief Return zero XYZ and W, defaulting to negative one.
     /// @param w Value assigned to W; XYZ components are fixed by this factory.
 	template <typename T = float> forcedinline const vec4<T> vec4NegW(T(w) = T(-1)) { return vec4<T>{0, 0, 0, w}; };
@@ -1854,6 +1906,8 @@ namespace dex
                 {
                     if constexpr (std::is_same_v<T, U> && INSTRSET < 5)
                         detail::vec3_store_padded_result(*this, v.x, v.y, v.z);
+                    else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && std::is_same_v<U, double>)
+                        detail::vec3_store_padded_result(*this, x, y, z);
                     else if constexpr (!std::is_same_v<T, U> &&
                         (INSTRSET < 5 || (INSTRSET >= 8 &&
                         (std::is_same_v<T, double> || Other == vec3_layout::legacy))))
@@ -1962,7 +2016,9 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec3& operator+=(const vec3& a) noexcept
         {
-            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>)
+                detail::vec3_padded_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs + rhs; });
+            else if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
                 detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs + rhs; });
             else
             {
@@ -1976,7 +2032,9 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec3& operator-=(const vec3& a) noexcept
         {
-            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>)
+                detail::vec3_padded_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs - rhs; });
+            else if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
                 detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs - rhs; });
             else
             {
@@ -1990,7 +2048,9 @@ namespace dex
         /// @return A reference to the updated vector.
         forcedinline vec3& operator*=(const vec3& a) noexcept
         {
-            if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>)
+                detail::vec3_padded_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs * rhs; });
+            else if constexpr (detail::vec3_arithmetic_assign_v<T, Layout>)
                 detail::vec3_arithmetic_assign(*this, a, [](auto lhs, auto rhs) { return lhs * rhs; });
             else
             {
@@ -2123,7 +2183,11 @@ namespace dex
         /// @return One Boolean for scalar components or one mask bit per independent SIMD lane.
         forcedinline BoolType<T> greaterThan(const vec3& a) const noexcept
         {
-            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+            if constexpr (Layout == vec3_layout::padded && std::is_floating_point_v<T>)
+                return detail::vec3_greater_coordinates_spatial(*this, a);
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && Layout == vec3_layout::packed)
+                return detail::vec3_greater_coordinates_bounded(*this, a);
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
                 return detail::vec3_packed_predicate(*this, a, [](auto lhs,auto rhs) { return lhs > rhs; });
             else
                 return x > a.x && y > a.y && z > a.z;
@@ -2174,7 +2238,11 @@ namespace dex
         /// @brief Compute the XYZ cross product separately within each independent lane.
         forcedinline vec3 cross(const vec3& a) const noexcept
         {
-            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, float>)
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>)
+                return detail::vec3_cross_coordinates(*this, a);
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, float16>)
+                return detail::vec3_lane_cross(*this, a);
+            else if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, float>)
                 return detail::vec3_paired_cross(*this, a);
             else
                 return {y * a.z - z * a.y, z * a.x - x * a.z, x * a.y - y * a.x};
@@ -2211,8 +2279,9 @@ namespace dex
         /// @brief Return the squared norm of the coordinate difference to v, separately in every independent lane.
         forcedinline T distanceSquared(const vec3 v) const noexcept
         {
-            if constexpr (std::is_same_v<T, double> &&
-                          (Layout == vec3_layout::padded || (INSTRSET < 5 && Layout == vec3_layout::packed)))
+            if constexpr (detail::vec3_tail_distance_squared_v<T, Layout> ||
+                          (std::is_same_v<T, double> &&
+                           (Layout == vec3_layout::padded || (INSTRSET < 5 && Layout == vec3_layout::packed))))
                 return detail::vec3_scalar_distance_squared(*this, v);
             else
                 return (*this - v).lengthSquared();
@@ -2251,7 +2320,15 @@ namespace dex
         {
             auto len = length();
             auto lr = 1.0f / select(len == T(0), T(Epsilon<Scalar>), len);
-            *this *= lr;
+            if constexpr (INSTRSET < 5 && Layout == vec3_layout::padded && std::is_same_v<T, double>)
+            {
+                // Keep the coordinate scaling exposed to the loop vectorizer.
+                x *= lr;
+                y *= lr;
+                z *= lr;
+            }
+            else
+                *this *= lr;
             return *this;
         }
         /// @brief Return a normalized copy using the actual length, replacing only zero length with epsilon.
@@ -2554,7 +2631,9 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0> forcedinline void set(T a0) noexcept
         {
-            if constexpr (detail::emulated_component_v<T>)
+            if constexpr (detail::vec3_set_padded_blend_v<T, Layout, A0>)
+                detail::vec3_set_padded_full<A0>(*this, a0);
+            else if constexpr (detail::emulated_component_v<T>)
                 detail::vec3_set_emulated<A0>(*this, a0);
             else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0>)
                 detail::vec3_set_scalar_copy<A0>(*this, a0);
@@ -2589,7 +2668,9 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1> forcedinline void set(T a0, T a1) noexcept
         {
-            if constexpr (detail::emulated_component_v<T>)
+            if constexpr (detail::vec3_set_padded_blend_v<T, Layout, A0, A1>)
+                detail::vec3_set_padded_full<A0, A1>(*this, a0, a1);
+            else if constexpr (detail::emulated_component_v<T>)
                 detail::vec3_set_emulated<A0, A1>(*this, a0, a1);
             else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0, A1>)
                 detail::vec3_set_scalar_copy<A0, A1>(*this, a0, a1);
@@ -2620,7 +2701,9 @@ namespace dex
         /// @pre Every template coordinate index is nonnegative and less than size().
         template <int A0, int A1, int A2> forcedinline void set(T a0, T a1, T a2) noexcept
         {
-            if constexpr (detail::emulated_component_v<T>)
+            if constexpr (detail::vec3_set_padded_blend_v<T, Layout, A0, A1, A2>)
+                detail::vec3_set_padded_full<A0, A1, A2>(*this, a0, a1, a2);
+            else if constexpr (detail::emulated_component_v<T>)
                 detail::vec3_set_emulated<A0, A1, A2>(*this, a0, a1, a2);
             else if constexpr (detail::vec3_set_scalar_copy_v<T, Layout, A0, A1, A2>)
                 detail::vec3_set_scalar_copy<A0, A1, A2>(*this, a0, a1, a2);
@@ -2837,6 +2920,15 @@ namespace dex
         template <typename Q = T, typename std::enable_if_t<!std::is_arithmetic_v<Q>, bool> = true>
         constexpr forcedinline vec4(Scalar v) : x(v), y(v), z(v), w(v)
         {
+            if constexpr (INSTRSET >= 8 && std::is_same_v<T, double2>)
+                if (!std::is_constant_evaluated())
+                {
+                    detail::vec4_check_coordinate_storage<T>();
+                    const T lane(v);
+                    const double4 pair(lane, lane);
+                    std::memcpy(static_cast<void*>(&x), &pair, sizeof(pair));
+                    std::memcpy(static_cast<void*>(&z), &pair, sizeof(pair));
+                }
         }
         /// @brief Assemble coordinates in argument order; omitted trailing coordinates are zero.
         constexpr forcedinline vec4(T x, T y, T z, T w = {})
@@ -2879,6 +2971,14 @@ namespace dex
             : x(detail::copy_component(v3.x)), y(detail::copy_component(v3.y)),
               z(detail::copy_component(v3.z)), w(detail::copy_component(w))
         {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                if (!std::is_constant_evaluated())
+                {
+                    auto coordinates = detail::vec3_bounded_spatial(v3);
+                    coordinates.insert(3, w);
+                    vcl = coordinates;
+                }
+
             if constexpr (detail::vec4_native_pair_v<T>)
                 if (!std::is_constant_evaluated())
                     detail::vec4_store_component_pairs(*this);
@@ -2889,7 +2989,16 @@ namespace dex
         /// @brief Append W to a packed or padded XYZ vector.
         template <vec3_layout Layout>
             requires (Layout != vec3_layout::legacy)
-        constexpr explicit vec4(const vec3<T, Layout>& v3, T w = {}) : x(v3.x), y(v3.y), z(v3.z), w(w) {}
+        constexpr explicit vec4(const vec3<T, Layout>& v3, T w = {}) : x(v3.x), y(v3.y), z(v3.z), w(w)
+        {
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && Layout == vec3_layout::padded)
+                if (!std::is_constant_evaluated())
+                {
+                    auto coordinates = std::bit_cast<Vector_t<T, 4>>(v3);
+                    coordinates.insert(3, w);
+                    vcl = coordinates;
+                }
+        }
 #endif
         /// @brief Construct a scalar-component spatial vector from its native four-coordinate VCL representation.
         template <typename Q = T, typename std::enable_if_t<std::is_arithmetic_v<Q>, bool> = true>
@@ -2902,7 +3011,7 @@ namespace dex
             : x(detail::copy_component(v.x)), y(detail::copy_component(v.y)),
               z(detail::copy_component(v.z)), w(detail::copy_component(v.w))
         {
-            if constexpr (detail::vec4_component_pair_v<T> || detail::emulated_component_v<T>)
+            if constexpr ((INSTRSET < 5 && std::is_same_v<T, float>) || detail::vec4_component_pair_v<T> || detail::emulated_component_v<T>)
                 if (!std::is_constant_evaluated())
                 {
                     detail::vec4_check_coordinate_storage<T>();
@@ -3127,6 +3236,11 @@ namespace dex
             {
                 *this = detail::vec4_wide_divide(*this, v);
             }
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double>)
+            {
+                vcl = Vector_t<T, 4>(double2(x, y) / double2(v.x, v.y),
+                                     double2(z, w) / double2(v.z, v.w));
+            }
             else if constexpr (elements_v<T> == 1)
             {
                 vcl /= v.vcl;
@@ -3235,6 +3349,11 @@ namespace dex
             if constexpr (detail::vec4_native_pair_v<T>)
             {
                 return detail::vec4_wide_divide(*this, v);
+            }
+            else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double>)
+            {
+                return vec4(Vector_t<T, 4>(double2(x, y) / double2(v.x, v.y),
+                                           double2(z, w) / double2(v.z, v.w)));
             }
             else if constexpr (elements_v<T> == 1)
             {
@@ -3548,7 +3667,12 @@ namespace dex
                     return detail::vec4_geometry_fields(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x, T(0));
                 }
                 else
-                    return detail::vec4_spatial_cross(*this, v);
+                {
+                    const auto av = vcl, bv = v.vcl;
+                    const auto ar = permute4<1, 2, 0, V_DC>(av);
+                    const auto br = permute4<1, 2, 0, V_DC>(bv);
+                    return vec4(permute4<1, 2, 0, V_DC>(av * br - ar * bv));
+                }
             }
             else
             {
@@ -3639,7 +3763,13 @@ namespace dex
         forcedinline vec4& normalizex() noexcept
         {
             auto len = length();
-            auto lr = 1.0f / select(len == T(0), T(Epsilon<Scalar>), len);
+            const auto denominator = [&] {
+                if constexpr (INSTRSET < 5 && (std::is_same_v<T, float8> || std::is_same_v<T, float16>))
+                    return len | select(len == T(0), T(Epsilon<Scalar>), T(0));
+                else
+                    return select(len == T(0), T(Epsilon<Scalar>), len);
+            }();
+            auto lr = 1.0f / denominator;
             if constexpr (detail::vec4_scalar_geometry_v<T>)
                 *this = detail::vec4_geometry_fields(x * lr, y * lr, z * lr, w * lr);
             else
@@ -3673,16 +3803,33 @@ namespace dex
         /// epsilon bias.
         forcedinline vec4<T> nlerp(const vec4<T> targetvec, T val) noexcept
         {
-            vec4<T> vec = [&] {
-                if constexpr (std::is_same_v<T, double> || (INSTRSET >= 8 && std::is_same_v<T, float>))
-                    return detail::vec4_blend_fields<false>(*this, targetvec, vec4<T>(val));
-                else if constexpr (std::is_same_v<T, float>)
-                    return detail::Vec4Blend<vec4>::lerp(*this, targetvec, val);
-                else
-                    return *this + val * (targetvec - *this);
-            }();
-            vec.normalizex();
-            return vec;
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double>)
+            {
+                const T ax = x + val * (targetvec.x - x);
+                const T ay = y + val * (targetvec.y - y);
+                const T az = z + val * (targetvec.z - z);
+                const T aw = w + val * (targetvec.w - w);
+                const T len = sqrt((ax * ax + az * az) + (ay * ay + aw * aw));
+                // The norm is nonnegative, so only zero needs the epsilon bits.
+                const uint64_t mask = uint64_t(0) - uint64_t(len == T(0));
+                const T denominator = std::bit_cast<T>(std::bit_cast<uint64_t>(len) |
+                    (mask & std::bit_cast<uint64_t>(T(Epsilon<Scalar>))));
+                const T inverse = T(1) / denominator;
+                return vec4<T>(ax * inverse, ay * inverse, az * inverse, aw * inverse);
+            }
+            else
+            {
+                vec4<T> vec = [&] {
+                    if constexpr (std::is_same_v<T, double> || (INSTRSET >= 8 && std::is_same_v<T, float>))
+                        return detail::vec4_blend_fields<false>(*this, targetvec, vec4<T>(val));
+                    else if constexpr (std::is_same_v<T, float>)
+                        return detail::Vec4Blend<vec4>::lerp(*this, targetvec, val);
+                    else
+                        return *this + val * (targetvec - *this);
+                }();
+                vec.normalizex();
+                return vec;
+            }
         }
         /// @brief Interpolate spatial directions on a sphere per lane, with source W forced to zero before the
         /// angle calculation.
@@ -5227,7 +5374,9 @@ namespace dex
         template <int A0, int A1> forcedinline vec2<T> get() const noexcept
         {
             assert(max(A0, A1) < size());
-            if constexpr (detail::vec4_spatial_gather2_v<T, A0, A1>)
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && A0 == 1 && A1 == 1)
+                return detail::vec4_gather_double_pair<vec2<T>, A0, A1>(*this);
+            else if constexpr (detail::vec4_spatial_gather2_v<T, A0, A1>)
                 return detail::vec4_spatial_gather<vec2<T>, A0, A1>(*this);
             else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4> && A0 == A1)
                 return vec2<T>(detail::vec4_coordinate<A0>(*this));
@@ -5241,7 +5390,10 @@ namespace dex
         template <int A0, int A1> forcedinline void set(T a0, T a1) noexcept
         {
             assert(max(A0, A1) < size());
-            if constexpr (INSTRSET < 5 && std::is_same_v<T, float> && A0 == A1 + 2)
+            if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> &&
+                          A0 == 3 && A1 == 2)
+                vcl = blend4<0, 1, 6, 7>(vcl, Vector_t<T, 4>(T(0), T(0), a1, a0));
+            else if constexpr (INSTRSET < 5 && std::is_same_v<T, float> && A0 == A1 + 2)
                 detail::vec4_set_spatial_blend<A0, A1>(*this, a0, a1);
             else
             {
@@ -5256,7 +5408,11 @@ namespace dex
         template <int A0, int A1, int A2> forcedinline vec3<T> get() const noexcept
         {
             assert(max(A0, A1, A2) < size());
-            if constexpr (detail::vec4_spatial_gather3_v<T, A0, A1, A2>)
+            if constexpr (std::is_same_v<T, double> &&
+                          ((INSTRSET < 5 && A0 == 1 && A1 == 1 && A2 == 3) ||
+                           (INSTRSET >= 8 && A0 == 2 && A1 == 2 && A2 == 1)))
+                return detail::vec4_gather_double_pair<vec3<T>, A0, A1, A2>(*this);
+            else if constexpr (detail::vec4_spatial_gather3_v<T, A0, A1, A2>)
                 return detail::vec4_spatial_gather<vec3<T>, A0, A1, A2>(*this);
             else if constexpr (INSTRSET >= 8 && std::is_same_v<T, float4> && (A0 == A1 || A0 == A2))
             {
@@ -5293,8 +5449,12 @@ namespace dex
         template <int A0, int A1, int A2, int A3> forcedinline vec4<T> get() const noexcept
         {
             assert(max(A0, A1, A2, A3) < size());
-            return {detail::vec4_coordinate<A0>(*this), detail::vec4_coordinate<A1>(*this),
-                    detail::vec4_coordinate<A2>(*this), detail::vec4_coordinate<A3>(*this)};
+            if constexpr (INSTRSET < 5 && std::is_same_v<T, double> &&
+                          A0 == 1 && A1 == 2 && A2 == 3 && A3 == 0)
+                return vec4<T>(permute4<A0, A1, A2, A3>(vcl));
+            else
+                return {detail::vec4_coordinate<A0>(*this), detail::vec4_coordinate<A1>(*this),
+                        detail::vec4_coordinate<A2>(*this), detail::vec4_coordinate<A3>(*this)};
         }
         /// @brief Assign the template-selected coordinates in argument order; repeated indices are overwritten by
         /// later arguments.
@@ -5381,7 +5541,13 @@ namespace dex
         /// points.
         forcedinline void load(const T* arr) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (INSTRSET >= 8 && std::is_same_v<T, float>)
+            {
+                // Snapshot the input first, including overlapping transfers.
+                const T a = arr[0], b = arr[1], c = arr[2], d = arr[3];
+                *this = vec4(a, b, c, d);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 vcl.load(arr);
             }
@@ -5404,7 +5570,13 @@ namespace dex
         /// scalar-component vec4.
         forcedinline void load_a(const T* arr) noexcept
         {
-            if constexpr (elements_v<T> == 1)
+            if constexpr (INSTRSET >= 8 && std::is_same_v<T, float>)
+            {
+                // Snapshot the input first, including overlapping transfers.
+                const T a = arr[0], b = arr[1], c = arr[2], d = arr[3];
+                *this = vec4(a, b, c, d);
+            }
+            else if constexpr (elements_v<T> == 1)
             {
                 vcl.load_a(arr);
             }
@@ -5674,7 +5846,9 @@ namespace dex
     /// @brief Return coordinate-wise minima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> min(const vec3<T, Layout>& a, T b) noexcept
     {
-        if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
+        if constexpr (INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::padded)
+            return detail::vec3_extreme_scalar_components<true>(a, b);
+        else if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
             return detail::vec3_minmax<true>(a,vec3<T,Layout>(b));
         else
             return {min(a.x, b), min(a.y, b), min(a.z, b)};
@@ -5700,7 +5874,11 @@ namespace dex
     /// @brief Return coordinate-wise maxima, separately in each independent member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> max(const vec3<T, Layout>& a, T b) noexcept
     {
-        if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
+        if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && Layout == vec3_layout::padded)
+            return detail::vec3_extreme_scalar_spatial_x<false>(a, b);
+        else if constexpr (INSTRSET >= 8 && std::is_same_v<T, double> && Layout == vec3_layout::padded)
+            return detail::vec3_extreme_scalar_components<false>(a, b);
+        else if constexpr (detail::vec3_minmax_optimized_v<T, Layout>)
             return detail::vec3_minmax<false>(a,vec3<T,Layout>(b));
         else
             return {max(a.x, b), max(a.y, b), max(a.z, b)};
@@ -5746,7 +5924,18 @@ namespace dex
     /// @brief Negate all coordinates in selected independent member lanes, preserving unselected lanes.
     template <typename T> forcedinline vec4<T> if_changeSign(const BoolType<T> s, const vec4<T>& a)
     {
-        if constexpr (std::is_same_v<T, float>)
+        if constexpr ((INSTRSET < 5 &&
+                       (std::is_same_v<T, float4> || std::is_same_v<T, float8> || std::is_same_v<T, float16> ||
+                        std::is_same_v<T, double2> || std::is_same_v<T, double4> || std::is_same_v<T, double8>)) ||
+                      (INSTRSET >= 8 && std::is_same_v<T, float4>))
+        {
+            const T sign = select(s, T(-Scalar_t<T>(0)), T(0));
+            return vec4<T>(sign_combine(a.x, sign), sign_combine(a.y, sign),
+                           sign_combine(a.z, sign), sign_combine(a.w, sign));
+        }
+        else if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+            return vec4<T>(s ? -a.vcl : a.vcl);
+        else if constexpr (std::is_same_v<T, float>)
             return select(s, vec4<T>(-a.vcl), a);
         else
             return select(s, -a, a);
@@ -6172,7 +6361,11 @@ namespace dex
     /// lane-wise.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> sign(const vec3<T, Layout>& a) noexcept
     {
-        if constexpr (std::is_floating_point_v<T> && (INSTRSET < 5 || Layout == vec3_layout::legacy))
+        if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+            return detail::vec3_sign_coordinates_yz(a);
+        else if constexpr (INSTRSET < 5 && std::is_same_v<T, double> && Layout == vec3_layout::padded)
+            return detail::vec3_sign_coordinates_bounded(a);
+        else if constexpr (std::is_floating_point_v<T> && (INSTRSET < 5 || Layout == vec3_layout::legacy))
             return detail::vec3_scalar_sign_point(a);
         else if constexpr (INSTRSET >= 8 && std::is_same_v<T,float4>)
             return detail::vec3_wide_sign(a);
@@ -6239,6 +6432,8 @@ namespace dex
     /// @brief Round every coordinate downward, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> floor(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && Layout == vec3_layout::padded)
+            return detail::vec3_round_padded_float<detail::rounding_direction::down>(a);
         if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec3_native_wide_float_v<T>)
             return detail::vec3_rounding<detail::rounding_direction::down>(a);
         using std::floor;
@@ -6247,6 +6442,8 @@ namespace dex
     /// @brief Round every coordinate upward, independently in every member lane.
     template <typename T, vec3_layout Layout> forcedinline const vec3<T, Layout> ceil(const vec3<T, Layout>& a) noexcept
     {
+        if constexpr (INSTRSET >= 8 && std::is_same_v<T, float> && Layout == vec3_layout::padded)
+            return detail::vec3_round_padded_float<detail::rounding_direction::up>(a);
         if constexpr (detail::component_emulated_double_rounding_v<T> || detail::vec3_native_wide_float_v<T>)
             return detail::vec3_rounding<detail::rounding_direction::up>(a);
         using std::ceil;
@@ -8364,7 +8561,14 @@ namespace dex
             }
             else
             {
-                T dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+                T dot;
+                if constexpr (INSTRSET < 5 && std::is_same_v<T, float>)
+                {
+                    const auto products = a.q.vcl * b.q.vcl;
+                    dot = ((products.extract(0) + products.extract(1)) + products.extract(2)) + products.extract(3);
+                }
+                else
+                    dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
                 const bool negative = dot < T(0);
                 if (negative)
                     dot = -dot;

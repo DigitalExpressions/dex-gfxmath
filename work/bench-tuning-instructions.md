@@ -61,6 +61,7 @@ A ratio of `1.01 [0.99, 1.02]` is a tie. A ratio of `1.05 [1.01, 1.09]` is incon
 Improve the existing GfxMath implementations so they beat the equivalent MagnumMath operations while keeping the GfxMath public API intact. A statistically confirmed tie with MagnumMath is an acceptable outcome when further optimization would require an API change or reduced numerical accuracy. Apply the established tie classification and document the reason for accepting the tie.
 
 - Retain the functions, names, and signatures identified in the benchmark wherever possible. Optimize the implementation behind the existing public entry points.
+- Keep public function implementations in `Source/GfxMath.h` and place internal tuning helpers in `Source/GfxMathDetail.h`, which is included by GfxMath.h. Include both headers in tuning snapshots and source hashes.
 - Preserve the documented mathematical behavior, precision, supported input domain, layout contracts, and return values. Preserve existing type sizes, alignment, memory layouts, and ABI, with particular attention to the packed and padded vec3 types.
 - Ask for approval before changing any existing function signature. Explain the proposed change, why it is necessary for performance, and its impact on existing callers.
 - Use the existing benchmark cases to compare the original GfxMath implementation, the proposed implementation, and MagnumMath.
